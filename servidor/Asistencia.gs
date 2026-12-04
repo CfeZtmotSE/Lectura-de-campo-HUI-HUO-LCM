@@ -1,0 +1,303 @@
+/**
+ * Asistencia.gs — Lista de asistencia digital S.E. Huinalá (Fase 1, formulario v41)
+ *
+ * - Pestaña "Usuarios": nombre, RPE, puesto, rol. Las contraseñas las crea cada operador la
+ *   primera vez en la PC (llega solo la huella/hash). El supervisor puede RESTABLECER
+ *   (marcar la casilla) o poner una "Contraseña nueva" (se convierte en huella y se borra).
+ * - estado/usuarios.json se publica en GitHub (token en Propiedades del script: GITHUB_TOKEN)
+ *   y se limpia el caché de jsDelivr para que la PC de operadores lo lea.
+ * - Correos "ASISTENCIA_HUI - fecha": un día completo por correo → pestaña "Asistencia".
+ * - Diario 9:00: revisa el día anterior (6 firmas: 3 turnos × operador + ayudante).
+ * - Lunes 7:30: correo APARTE con el PDF de la lista de la semana anterior.
+ * Usa GRUPOS_ROL / ROL_PERIODOS de Seguimiento.gs (el mismo rol del formulario).
+ */
+var AS_SHEET_ID = '1siQ8jfCvU08BYGPQjVNQwCrkZjHkKbittyPCvyyoxsw';
+var AS_REPO = 'CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM';
+var AS_RUTA_USUARIOS = 'estado/usuarios.json';
+var AS_ITER = 20000;
+var AS_CORREO = 'alejandro.navarrom@cfe.mx,zorii.navarro@gmail.com';
+var AS_HOJA = 'Asistencia', AS_HOJA_USR = 'Usuarios';
+var AS_COLS = ['Fecha', 'Turno', 'Horario', 'Hora entrada', 'Asistencia No.', 'RPE', 'Nombre', 'Puesto', 'Tipo',
+               'Cubre a', 'Testigo', 'RPE testigo', 'Registrado', 'Recibido', 'Firma'];
+var AS_COLS_USR = ['RPE', 'Nombre', 'Puesto', 'Plaza', 'Rol', 'Activo', 'Restablecer', 'Contraseña nueva',
+                   'Salt', 'Hash', 'Iter', 'Actualizado', 'Nota'];
+var AS_TURNOS = {1: ['Nocturno', '23:00', '07:00'], 2: ['Matutino', '07:00', '15:00'], 3: ['Vespertino', '15:00', '23:00']};
+// Orden de la lista oficial (mismo que el formato impreso)
+var AS_FIJOS = [
+  ['9B1T6', 'Juan Eduardo Hernández Aguilar', 'Operador', '116'],
+  ['9B1WX', 'Héctor Gutiérrez Ovalle', 'Ayudante', ''],
+  ['9B1LR', 'Juan José Colín Ayala', 'Operador', '117'],
+  ['9MCTE', 'Alan Zuñiga Castillo', 'Ayudante', '105'],
+  ['9B1TP', 'Miguel Fraga Soto', 'Operador', '118'],
+  ['9MCUU', 'Mario García Salinas', 'Ayudante', '104'],
+  ['9B1MK', 'Jorge A. Tijerina Llera', 'Operador', '119'],
+  ['9MCML', 'Efraim Gilberto Garza Elguezabal', 'Ayudante', '107']
+];
+
+/* ================= INSTALACIÓN (correr UNA vez) ================= */
+function instalarAsistencia() {
+  var ss = SpreadsheetApp.openById(AS_SHEET_ID);
+  var h = ss.getSheetByName(AS_HOJA) || ss.insertSheet(AS_HOJA);
+  if (h.getLastRow() === 0) { h.appendRow(AS_COLS); h.setFrozenRows(1); h.getRange('A:A').setNumberFormat('@'); h.getRange('D:D').setNumberFormat('@'); }
+  var u = ss.getSheetByName(AS_HOJA_USR) || ss.insertSheet(AS_HOJA_USR);
+  if (u.getLastRow() === 0) {
+    u.appendRow(AS_COLS_USR); u.setFrozenRows(1);
+    AS_FIJOS.forEach(function (f) { u.appendRow([f[0], f[1], f[2], f[3], 'operador', true, false, '', '', '', '', '', 'Sin contraseña: la crea él en la PC']); });
+    u.getRange(2, 6, AS_FIJOS.length, 2).insertCheckboxes();
+    u.getRange(2, 6, AS_FIJOS.length, 1).check();
+  }
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (['procesarAsistencia', 'revisarAsistenciaDiaria', 'correoSemanalAsistencia'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('procesarAsistencia').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('revisarAsistenciaDiaria').timeBased().everyDays(1).atHour(9).create();
+  ScriptApp.newTrigger('correoSemanalAsistencia').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).nearMinute(30).create();
+  publicarUsuarios();
+  Logger.log('Asistencia instalada: pestañas, 3 activadores y usuarios.json publicado.');
+}
+
+/* ================= CADA 10 MIN ================= */
+function procesarAsistencia() {
+  var ss = SpreadsheetApp.openById(AS_SHEET_ID);
+  var etiqueta = GmailApp.getUserLabelByName('ASISTENCIA_OK') || GmailApp.createLabel('ASISTENCIA_OK');
+  var cambioUsuarios = false;
+  GmailApp.search('subject:(ASISTENCIA_HUI OR USUARIO_HUI) -label:ASISTENCIA_OK newer_than:30d', 0, 50).forEach(function (hilo) {
+    hilo.getMessages().forEach(function (m) {
+      var cuerpo = m.getPlainBody().replace(/\s+/g, '');
+      var a = cuerpo.match(/ASIS64\[([A-Za-z0-9+\/=]+)\]FIN/), u = cuerpo.match(/USR64\[([A-Za-z0-9+\/=]+)\]FIN/);
+      try {
+        if (a) _asGuardarDia(ss, JSON.parse(_asDecodificar(a[1])));
+        if (u) cambioUsuarios = _asGuardarHuella(ss, JSON.parse(_asDecodificar(u[1]))) || cambioUsuarios;
+      } catch (e) { Logger.log('No se pudo leer ' + m.getSubject() + ': ' + e); }
+    });
+    hilo.addLabel(etiqueta).markRead().moveToArchive();
+  });
+  if (_asProcesarCambiosHoja(ss) || cambioUsuarios) publicarUsuarios();
+}
+function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString('UTF-8'); }
+
+/* Un día completo reemplaza lo que hubiera de ese día (si se reenvía, no se duplica) */
+function _asGuardarDia(ss, p) {
+  var h = ss.getSheetByName(AS_HOJA), datos = h.getDataRange().getValues();
+  for (var i = datos.length - 1; i >= 1; i--) { if (String(datos[i][0]) === p.fecha) h.deleteRow(i + 1); }
+  var ahora = new Date();
+  var filas = (p.entradas || []).map(function (e) {
+    var t = AS_TURNOS[e.t] || ['?', '', ''];
+    return [p.fecha, t[0], t[1] + ' a ' + t[2], e.hr, e.asisNo || '', e.rpe, e.nom, e.pue, e.tipo, e.cubre || '', e.test || '',
+            e.testRpe || '', e.ts, ahora, e.fir || ''];
+  });
+  if (filas.length) h.getRange(h.getLastRow() + 1, 1, filas.length, AS_COLS.length).setValues(filas);
+}
+
+/* Contraseña creada por el operador en la PC: solo se acepta si ese RPE todavía no tiene */
+function _asGuardarHuella(ss, p) {
+  var h = ss.getSheetByName(AS_HOJA_USR), v = h.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]).toUpperCase() !== String(p.rpe).toUpperCase()) continue;
+    if (v[i][9]) { h.getRange(i + 1, 13).setValue('Intento de crear contraseña ' + p.ts + ' RECHAZADO (ya tenía una)'); return false; }
+    h.getRange(i + 1, 9, 1, 5).setValues([[p.salt, p.hash, p.it, new Date(), 'Creada por él en la PC']]);
+    return true;
+  }
+  return false;
+}
+
+/* Casilla "Restablecer" o "Contraseña nueva" escrita por el supervisor */
+function _asProcesarCambiosHoja(ss) {
+  var h = ss.getSheetByName(AS_HOJA_USR), v = h.getDataRange().getValues(), hubo = false;
+  for (var i = 1; i < v.length; i++) {
+    var fila = i + 1;
+    if (v[i][6] === true) {
+      h.getRange(fila, 7).setValue(false);
+      h.getRange(fila, 8, 1, 6).setValues([['', '', '', '', new Date(), 'Restablecida: debe crear una nueva en la PC']]);
+      hubo = true;
+    } else if (String(v[i][7]).length) {
+      var pw = String(v[i][7]);
+      h.getRange(fila, 8).setValue('');
+      if (pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) { h.getRange(fila, 13).setValue('NO se cambió: mínimo 8 caracteres con letras y números'); continue; }
+      var salt = Utilities.getUuid().replace(/-/g, '');
+      h.getRange(fila, 9, 1, 5).setValues([[salt, _asPbkdf2Hex(pw, salt, AS_ITER), AS_ITER, new Date(), 'Puesta por el supervisor']]);
+      hubo = true;
+    }
+  }
+  return hubo;
+}
+
+/* ================= PUBLICAR usuarios.json ================= */
+function publicarUsuarios() {
+  var v = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_USR).getDataRange().getValues();
+  var lista = [];
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i][0] || v[i][5] !== true) continue;
+    var u = {rpe: String(v[i][0]).toUpperCase(), nom: String(v[i][1]), pue: String(v[i][2]), rol: String(v[i][4] || 'operador')};
+    if (v[i][9]) { u.salt = String(v[i][8]); u.hash = String(v[i][9]); u.it = Number(v[i][10]) || AS_ITER; }
+    lista.push(u);
+  }
+  var json = JSON.stringify({generado: new Date().toISOString(), usuarios: lista}, null, 1);
+  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('Falta GITHUB_TOKEN en Propiedades del script.');
+  var url = 'https://api.github.com/repos/' + AS_REPO + '/contents/' + AS_RUTA_USUARIOS;
+  var cab = {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'};
+  var r = UrlFetchApp.fetch(url, {headers: cab, muteHttpExceptions: true}), sha = null;
+  if (r.getResponseCode() === 200) {
+    var actual = JSON.parse(r.getContentText());
+    sha = actual.sha;
+    var previo = _asDecodificar(String(actual.content).replace(/\s/g, ''));
+    if (previo.replace(/"generado":"[^"]*"/, '') === json.replace(/"generado":"[^"]*"/, '')) return; // sin cambios
+  }
+  var cuerpo = {message: 'Usuarios de asistencia actualizados', content: Utilities.base64Encode(json, Utilities.Charset.UTF_8)};
+  if (sha) cuerpo.sha = sha;
+  var w = UrlFetchApp.fetch(url, {method: 'put', headers: cab, contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true});
+  if (w.getResponseCode() >= 300) throw new Error('GitHub respondió ' + w.getResponseCode() + ': ' + w.getContentText().slice(0, 200));
+  UrlFetchApp.fetch('https://purge.jsdelivr.net/gh/' + AS_REPO + '@main/' + AS_RUTA_USUARIOS, {muteHttpExceptions: true});
+}
+
+/* ================= PBKDF2-SHA256 (igual que en el formulario) ================= */
+function _asPbkdf2Hex(pass, saltHex, iter) {
+  var clave = Utilities.newBlob(pass).getBytes(), salt = [];
+  for (var i = 0; i < saltHex.length; i += 2) { var b = parseInt(saltHex.substr(i, 2), 16); salt.push(b > 127 ? b - 256 : b); }
+  var u = Utilities.computeHmacSha256Signature(salt.concat([0, 0, 0, 1]), clave), t = u.slice();
+  for (var n = 1; n < iter; n++) { u = Utilities.computeHmacSha256Signature(u, clave); for (var j = 0; j < 32; j++) t[j] ^= u[j]; }
+  return _asHex(t);
+}
+function _asHex(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+
+/* ================= ROL ================= */
+function _asTz() { return Session.getScriptTimeZone() || 'America/Monterrey'; }
+function _asF(d) { return Utilities.formatDate(d, _asTz(), 'yyyy-MM-dd'); }
+function _asMasDias(fecha, n) { var p = fecha.split('-'); return _asF(new Date(+p[0], +p[1] - 1, +p[2] + n, 12)); }
+function _asEsperados(fecha, t) {
+  var per = null;
+  for (var i = 0; i < ROL_PERIODOS.length; i++) { if (fecha >= ROL_PERIODOS[i].desde) per = ROL_PERIODOS[i]; }
+  if (!per) return null;
+  var a = per.ancla.split('-'), b = fecha.split('-');
+  var dias = Math.round((Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2])) / 86400000);
+  var idx = ((dias % 20) + 20) % 20;
+  for (var g in per.ciclo) { if (per.ciclo[g].charAt(idx) === String(t)) return {g: g, op: GRUPOS_ROL[g][0], ay: GRUPOS_ROL[g][1]}; }
+  return null;
+}
+function _asNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+
+/* Entradas de un día (de la pestaña) */
+function _asEntradasDia(fecha, datos) {
+  return datos.filter(function (r) { return String(r[0]) === fecha; }).map(function (r) {
+    var t = r[1] === 'Nocturno' ? 1 : r[1] === 'Matutino' ? 2 : 3;
+    return {t: t, hr: String(r[3]), no: r[4], rpe: r[5], nom: r[6], pue: r[7], tipo: r[8], cubre: r[9], test: r[10], fir: r[14]};
+  });
+}
+/* Análisis de un día: qué firmas hay, doble turno y faltantes */
+function _asAnalizar(fecha, ent) {
+  var dobla = !ent.some(function (e) { return e.t === 1; });
+  var faltan = [], firmas = 0;
+  [2, 3, 1].forEach(function (t) {
+    var esp = _asEsperados(fecha, t);
+    ['Operador', 'Ayudante'].forEach(function (p) {
+      var hay = ent.filter(function (e) { return e.t === t && e.pue === p; }).length;
+      if (!hay && t === 1 && dobla) hay = ent.filter(function (e) { return e.t === 3 && e.pue === p; }).length;
+      if (hay) firmas++;
+      else faltan.push(AS_TURNOS[t][0] + ' — ' + p + (esp ? ' (le tocaba a ' + (p === 'Operador' ? esp.op : esp.ay) + ')' : ''));
+    });
+  });
+  return {dobla: dobla, faltan: faltan, firmas: firmas};
+}
+
+/* ================= DIARIO 9:00 ================= */
+function revisarAsistenciaDiaria() {
+  procesarAsistencia();
+  var ayer = _asMasDias(_asF(new Date()), -1);
+  var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
+  var ent = _asEntradasDia(ayer, datos);
+  if (!ent.length) {
+    MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI: no llegó la lista del ' + ayer,
+      'No llegó la lista de asistencia del ' + ayer + '.\n\nPuede ser que la PC de operadores no tenga internet o que nadie haya registrado su entrada. La lista se envía sola en cuanto la PC se conecte.');
+    return;
+  }
+  var a = _asAnalizar(ayer, ent);
+  if (a.faltan.length) {
+    MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI ' + ayer + ': faltan ' + a.faltan.length + ' firma(s)',
+      'Lista de asistencia del ' + ayer + ': ' + a.firmas + ' de 6 firmas.\n\nFaltan:\n- ' + a.faltan.join('\n- ') +
+      (a.dobla ? '\n\nNadie registró el turno nocturno: se tomó como DOBLE TURNO de la pareja de la tarde.' : ''));
+  }
+}
+
+/* ================= LUNES 7:30: PDF de la semana ================= */
+function correoSemanalAsistencia() {
+  procesarAsistencia();
+  var hoy = _asF(new Date()), p = hoy.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
+  var dow = d.getDay(), lunesEsta = _asMasDias(hoy, dow === 0 ? -6 : 1 - dow), lunes = _asMasDias(lunesEsta, -7);
+  enviarListaSemana(lunes);
+}
+/* También se puede correr a mano: enviarListaSemana('2026-11-30') */
+function enviarListaSemana(lunes) {
+  var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
+  var dias = [], resumen = [];
+  for (var i = 0; i < 7; i++) {
+    var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent);
+    dias.push(_asHtmlDia(f, ent, a));
+    resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
+  }
+  var html = '<html><head><meta charset="utf-8"><style>' +
+    'body{font-family:Arial;font-size:9pt;margin:0} .pag{page-break-after:always;padding:10px 18px} .pag:last-child{page-break-after:auto}' +
+    'table{border-collapse:collapse;width:100%} td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}' +
+    'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
+    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:30px} img{height:28px}' +
+    '</style></head><body>' + dias.join('') + '</body></html>';
+  var fin = _asMasDias(lunes, 6);
+  var pdf = Utilities.newBlob(html, 'text/html', 'lista.html').getAs('application/pdf')
+    .setName('Lista de asistencia HUI ' + lunes + ' a ' + fin + '.pdf');
+  MailApp.sendEmail({
+    to: AS_CORREO,
+    subject: 'Lista de asistencia HUI — semana del ' + lunes + ' al ' + fin,
+    body: 'Lista de asistencia de la S.E. Huinalá, semana del ' + lunes + ' al ' + fin + '.\n\n' + resumen.join('\n') +
+          '\n\nLas casillas REVISÓ y VoBo quedan para firma (más adelante se firmarán en la plataforma).',
+    attachments: [pdf]
+  });
+}
+function _asHtmlDia(fecha, ent, a) {
+  var p = fecha.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
+  var dia = Utilities.formatDate(d, _asTz(), 'EEEE, d \'de\' MMMM \'de\' yyyy');
+  var nombresDia = {Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado', Sunday: 'domingo',
+    January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto',
+    September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre'};
+  dia = dia.replace(/[A-Z][a-z]+/g, function (w) { return nombresDia[w] || w; });
+  var usados = {}, filas = '';
+  function celda(e, t) {
+    if (!e) return '<td></td><td></td><td></td><td></td>';
+    var tt = AS_TURNOS[t];
+    var firma = e.fir ? '<img src="' + e.fir + '">' : '';
+    return '<td style="text-align:center">' + e.hr + '</td><td style="text-align:center">' + firma + '</td>' +
+           '<td style="text-align:center">' + tt[2] + '</td><td style="text-align:center;font-size:7pt">Fin de turno</td>';
+  }
+  AS_FIJOS.forEach(function (f) {
+    var nf = _asNorm(f[1]);
+    var propia = ent.filter(function (e) { return _asNorm(e.nom) === nf && !e.cubre; })[0];
+    if (propia) usados[ent.indexOf(propia)] = 1;
+    var cub = ent.filter(function (e) { return _asNorm(e.cubre) === nf; })[0];
+    if (cub) usados[ent.indexOf(cub)] = 1;
+    var pue = f[2] === 'Operador' ? 'OPERADOR DE SUBESTACIONES 400 KV' : 'AYUDANTE OPERADOR DE SUB 400 KV';
+    filas += '<tr><td class="nom"><b>' + pue + '</b><br>' + f[1].toUpperCase() + ' ' + f[0] + (f[3] ? ' PLAZA (' + f[3] + ')' : '') + '</td>' +
+             celda(propia, propia && propia.t) + '<td></td></tr>';
+    var txtCob = '', celdaCob = '<td></td><td></td><td></td><td></td>';
+    if (cub) { txtCob = cub.nom + (cub.tipo === 'Cobertura' ? ' (cobertura, testigo: ' + cub.test + ')' : ''); celdaCob = celda(cub, cub.t); }
+    else if (a.dobla) {
+      // nocturno sin registro: la pareja de la tarde dobla turno
+      var esp1 = _asEsperados(fecha, 1);
+      if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
+        var v = ent.filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];
+        if (v) { txtCob = v.nom + ' (doble turno)'; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center;font-size:7pt">Continúa turno</td><td style="text-align:center">07:00</td><td style="text-align:center;font-size:7pt">Fin de turno</td>'; }
+      }
+    }
+    filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td></td></tr>';
+  });
+  var extra = ent.filter(function (e, i) { return !usados[i]; }).map(function (e) { return e.nom + ' (' + AS_TURNOS[e.t][0] + ' ' + e.hr + ')'; });
+  var obs = [];
+  if (a.faltan.length) obs.push('Faltan firmas: ' + a.faltan.join('; ') + '.');
+  if (extra.length) obs.push('Otros registros: ' + extra.join('; ') + '.');
+  return '<div class="pag"><table><tr><td colspan="6" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
+    'ZONA DE TRANSMISION MONTERREY ORIENTE<br>LISTA DE ASISTENCIA DE SUBESTACION HUINALA</td></tr>' +
+    '<tr><td colspan="6" style="text-align:center;font-size:13pt">' + dia + '</td></tr>' +
+    '<tr><th></th><th>HORA</th><th>FIRMA DE ENTRADA</th><th>HORA</th><th>FIRMA DE SALIDA</th><th>Folio de C/E</th></tr>' + filas +
+    '<tr><td colspan="6" style="font-size:7.5pt;font-style:italic"><b>OPERADOR Y/O AYUDANTE QUE NO FIRME SU ENTRADA Y SALIDA, EN LA HOJA DE ASISTENCIA Y RELATORIO SERA FALTA.</b></td></tr>' +
+    '<tr><td colspan="6" style="height:55px;vertical-align:top"><b>OBSERVACIONES:</b> ' + obs.join(' ') + '</td></tr></table>' +
+    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">______________________________<br><b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
+    '<td style="border:none;text-align:center">______________________________<br><b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
+}

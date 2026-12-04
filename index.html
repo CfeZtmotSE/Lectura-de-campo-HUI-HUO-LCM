@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v40</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v41</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -523,16 +523,23 @@
   </div>
 </header>
 
+<nav class="tabs">
+  <button id="tbLect" class="on" onclick="asPestana('lect')">📋 Lecturas</button>
+  <button id="tbAsis" onclick="asPestana('asis')">🕘 Asistencia</button>
+  <button disabled title="Próximamente">🔁 Cambios</button>
+  <button disabled title="Próximamente">🛡 Supervisor</button>
+</nav>
+
 <div id="bannerPrueba" style="display:none;background:#f59e0b;color:#1a1200;text-align:center;font-weight:700;padding:8px;font-size:.9rem;">
   🧪 MODO DE PRUEBA ACTIVO — Solo se validan Turno y Operador. El correo se envía marcado como PRUEBA.
   <span style="text-decoration:underline;cursor:pointer;margin-left:10px;" onclick="salirModoPrueba()">Salir del modo de prueba</span>
 </div>
 
-<main>
+<main id="tabLecturas">
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v40">
+    <input type="hidden" name="_app_version" value="v41">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2824,6 +2831,446 @@ async function generarPDF(datos){
   }
 }
 </script>
+
+<!-- ===================== ASISTENCIA (v41) ===================== -->
+<style>
+  .tabs{display:flex; gap:4px; background:var(--panel2); border-bottom:2px solid var(--accent); padding:6px 8px 0; overflow-x:auto;}
+  .tabs button{background:transparent; color:var(--muted); border:none; padding:10px 14px; font-weight:700; font-size:.9rem; cursor:pointer; border-radius:6px 6px 0 0; white-space:nowrap;}
+  .tabs button.on{background:var(--accent); color:#fff;}
+  .tabs button:disabled{opacity:.45; cursor:default;}
+  body.tab-asis #tabLecturas, body.tab-asis .submit-bar, body.tab-asis #bannerPrueba{display:none !important;}
+  #tabAsistencia{display:none; max-width:760px; margin:0 auto; padding:18px 14px 40px;}
+  body.tab-asis #tabAsistencia{display:block;}
+  .as-btn{background:var(--accent); color:#fff; border:none; font-weight:700; padding:12px 18px; border-radius:5px; cursor:pointer; font-size:1rem;}
+  .as-btn.sec{background:var(--panel2); border:1px solid var(--line); color:var(--text);}
+  .as-btn:disabled{opacity:.5; cursor:default;}
+  .as-tabla{width:100%; border-collapse:collapse; font-size:.85rem;}
+  .as-tabla th, .as-tabla td{border:1px solid var(--line); padding:6px; text-align:left; vertical-align:top;}
+  .as-tabla th{background:var(--panel2); color:var(--accent2);}
+  .as-ok{color:#4ade80;} .as-falta{color:#ff6b6b; font-weight:700;} .as-info{color:#fbbf24;}
+  .as-modal{position:fixed; inset:0; top:0; left:0; right:0; bottom:0; background:rgba(8,15,19,.94); z-index:120; display:none; overflow-y:auto; padding:14px;}
+  .as-modal .caja{max-width:520px; margin:0 auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px;}
+  .as-modal label{display:block; margin:10px 0 4px; font-size:.85rem; color:var(--muted);}
+  .as-modal input, .as-modal select{width:100%; padding:10px; font-size:1rem; border-radius:5px; border:1px solid var(--line); background:var(--bg); color:var(--text);}
+  #asFirma{width:100%; height:160px; background:#fff; border-radius:5px; touch-action:none; display:block;}
+  .as-err{color:#ff6b6b; font-size:.9rem; margin-top:8px; min-height:1em;}
+  .as-nota{font-size:.8rem; color:var(--muted);}
+</style>
+
+<section id="tabAsistencia">
+  <div class="section"><div class="section-body" style="padding:14px;">
+    <h2 style="margin:0 0 6px;">🕘 Lista de asistencia — S.E. Huinalá</h2>
+    <p class="as-nota" style="margin:0 0 12px;">Cada quien registra su entrada con su RPE, su contraseña y su firma. La salida se pone sola con la hora oficial del turno.</p>
+    <div id="asTurnoInfo" style="margin-bottom:10px;"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="as-btn" onclick="asAbrir('usuario')">✍ Registrar entrada</button>
+      <button class="as-btn sec" onclick="asAbrir('cobertura')">👤 Cobertura sin usuario</button>
+      <button class="as-btn sec" onclick="asAbrir('crear')">🔑 Crear mi contraseña (primera vez)</button>
+    </div>
+    <div id="asEnvio" class="as-nota" style="margin-top:10px;"></div>
+  </div></div>
+  <div class="section"><div class="section-body" style="padding:14px;">
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+      <b>Día:</b> <select id="asDia" onchange="asPintar()" style="padding:6px;"></select>
+    </div>
+    <div id="asLista"></div>
+  </div></div>
+</section>
+
+<div class="as-modal" id="asModal"><div class="caja">
+  <h3 id="asTitulo" style="margin-top:0;">Registrar entrada</h3>
+  <div id="asBloqueTurno"><label>Turno</label>
+  <select id="asTurno" onchange="asSugerir()"></select></div>
+  <div id="asBloqueUsuario">
+    <label>Nombre</label>
+    <select id="asPersona" onchange="asSugerir()"></select>
+    <div id="asBloqueRpe" style="display:none;"><label>Escribe tu RPE (para confirmar que eres tú)</label>
+    <input type="text" id="asRpeConf" autocomplete="off" style="text-transform:uppercase;"></div>
+    <label id="asLblPass">Contraseña</label>
+    <input type="password" id="asPass" autocomplete="off">
+    <div id="asBloquePass2" style="display:none;"><label>Repite la contraseña</label>
+    <input type="password" id="asPass2" autocomplete="off">
+    <p class="as-nota">Mínimo 8 caracteres, con letras y números. No se la digas a nadie: todo lo que se firme con ella queda a tu nombre.</p></div>
+  </div>
+  <div id="asBloqueCob" style="display:none;">
+    <label>Nombre completo de quien cubre</label>
+    <input type="text" id="asCobNombre" autocomplete="off">
+    <label>RPE</label>
+    <input type="text" id="asCobRpe" autocomplete="off" style="text-transform:uppercase;">
+    <label>Puesto que cubre</label>
+    <select id="asCobPuesto" onchange="asSugerir()"><option>Operador</option><option>Ayudante</option></select>
+    <label>Testigo: operador en turno</label>
+    <select id="asTestigo"></select>
+    <label>Contraseña del testigo</label>
+    <input type="password" id="asTestigoPass" autocomplete="off">
+  </div>
+  <div id="asBloqueCubre" style="display:none;">
+    <label>¿A quién cubre? (según el rol le tocaba a:)</label>
+    <select id="asCubre"></select>
+  </div>
+  <div id="asBloqueFirma"><label>Firma (con el dedo o el mouse)</label>
+  <canvas id="asFirma" width="500" height="160"></canvas>
+  <div style="text-align:right;"><a href="javascript:void(0)" onclick="asLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div></div>
+  <div class="as-err" id="asErr"></div>
+  <div style="display:flex; gap:8px; margin-top:12px;">
+    <button class="as-btn" id="asGuardar" onclick="asGuardar()" style="flex:1;">Registrar</button>
+    <button class="as-btn sec" onclick="asCerrar()">Cancelar</button>
+  </div>
+</div></div>
+
+<script>
+/* ============================================================
+   ASISTENCIA (Fase 1, v41)
+   - Usuarios y huellas de contraseña: estado/usuarios.json (lo publica Apps Script,
+     se lee por jsDelivr). La contraseña se revisa aquí con PBKDF2-SHA256.
+   - Las entradas se guardan en ESTA computadora y se manda UN correo por día
+     (el día anterior completo) cuando ya pasaron las 7:00 del día siguiente.
+   ============================================================ */
+var AS_URL_USUARIOS = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/usuarios.json";
+var AS_CLAVE = "asistenciaHUI_v1", AS_CLAVE_USR = "usuariosHUI_v1";
+var AS_TURNOS = {1: {n: "Nocturno", h: "23:00 a 07:00", ini: "23:00", fin: "07:00"},
+                 2: {n: "Matutino", h: "07:00 a 15:00", ini: "07:00", fin: "15:00"},
+                 3: {n: "Vespertino", h: "15:00 a 23:00", ini: "15:00", fin: "23:00"}};
+var AS_ORDEN = [2, 3, 1];
+var asUsuarios = [], asModo = "usuario", asFirmado = false, asSigCompanero = null;
+
+/* ---------- SHA-256 / HMAC / PBKDF2 en JavaScript puro (sirve en cualquier navegador) ---------- */
+var _K256 = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function _sha256(bytes){
+  var h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l = bytes.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n), w = new Array(64), i, j;
+  m.set(bytes); m[l] = 0x80;
+  var bits = l * 8; m[n-4] = (bits >>> 24) & 255; m[n-3] = (bits >>> 16) & 255; m[n-2] = (bits >>> 8) & 255; m[n-1] = bits & 255;
+  for(i = 0; i < n; i += 64){
+    for(j = 0; j < 16; j++) w[j] = (m[i+j*4] << 24) | (m[i+j*4+1] << 16) | (m[i+j*4+2] << 8) | m[i+j*4+3];
+    for(j = 16; j < 64; j++){
+      var a0 = w[j-15], a1 = w[j-2];
+      var s0 = ((a0 >>> 7) | (a0 << 25)) ^ ((a0 >>> 18) | (a0 << 14)) ^ (a0 >>> 3);
+      var s1 = ((a1 >>> 17) | (a1 << 15)) ^ ((a1 >>> 19) | (a1 << 13)) ^ (a1 >>> 10);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) | 0;
+    }
+    var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7];
+    for(j = 0; j < 64; j++){
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var t1 = (k + S1 + ((e & f) ^ (~e & g)) + _K256[j] + w[j]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h[0] = (h[0]+a)|0; h[1] = (h[1]+b)|0; h[2] = (h[2]+c)|0; h[3] = (h[3]+d)|0;
+    h[4] = (h[4]+e)|0; h[5] = (h[5]+f)|0; h[6] = (h[6]+g)|0; h[7] = (h[7]+k)|0;
+  }
+  var out = new Uint8Array(32);
+  for(i = 0; i < 8; i++){ out[i*4] = h[i] >>> 24; out[i*4+1] = (h[i] >>> 16) & 255; out[i*4+2] = (h[i] >>> 8) & 255; out[i*4+3] = h[i] & 255; }
+  return out;
+}
+function _utf8(s){ return new TextEncoder().encode(s); }
+function _hmacPrep(key){
+  if(key.length > 64) key = _sha256(key);
+  var ip = new Uint8Array(64), op = new Uint8Array(64);
+  for(var i = 0; i < 64; i++){ var k = i < key.length ? key[i] : 0; ip[i] = k ^ 0x36; op[i] = k ^ 0x5c; }
+  return {ip: ip, op: op};
+}
+function _hmac(p, msg){
+  var a = new Uint8Array(64 + msg.length); a.set(p.ip); a.set(msg, 64);
+  var inner = _sha256(a);
+  var b = new Uint8Array(96); b.set(p.op); b.set(inner, 64);
+  return _sha256(b);
+}
+function _pbkdf2Hex(pass, saltHex, iter){
+  var p = _hmacPrep(_utf8(pass));
+  var salt = new Uint8Array(saltHex.length / 2);
+  for(var i = 0; i < salt.length; i++) salt[i] = parseInt(saltHex.substr(i*2, 2), 16);
+  var s1 = new Uint8Array(salt.length + 4); s1.set(salt); s1[salt.length + 3] = 1;
+  var u = _hmac(p, s1), t = new Uint8Array(u);
+  for(var n = 1; n < iter; n++){ u = _hmac(p, u); for(var j = 0; j < 32; j++) t[j] ^= u[j]; }
+  var hex = ""; for(var q = 0; q < 32; q++) hex += ("0" + t[q].toString(16)).slice(-2);
+  return hex;
+}
+
+/* ---------- datos locales ---------- */
+function _asLeer(){ try{ var t = localStorage.getItem(AS_CLAVE); return t ? JSON.parse(t) : {dias: {}}; }catch(e){ return {dias: {}}; } }
+function _asEscribir(d){ try{ localStorage.setItem(AS_CLAVE, JSON.stringify(d)); return true; }catch(e){ return false; } }
+function _f(d){ return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2); }
+function _sumarDias(fecha, n){ var p = fecha.split("-"); var d = new Date(+p[0], +p[1]-1, +p[2] + n); return _f(d); }
+function _hhmm(d){ return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+function _norm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, ""); }
+
+/* Turno y "día de la lista" según la hora: el nocturno (23-07) pertenece al día en que empieza */
+function asTurnoActual(ahora){
+  ahora = ahora || new Date();
+  var h = ahora.getHours();
+  if(h < 4) return {t: 1, fecha: _sumarDias(_f(ahora), -1)};
+  if(h < 13) return {t: 2, fecha: _f(ahora)};
+  if(h < 21) return {t: 3, fecha: _f(ahora)};
+  return {t: 1, fecha: _f(ahora)};
+}
+/* Pareja que le toca por rol (usa GRUPOS_ROL / ROL_PERIODOS de la sección Lecturas) */
+function asEsperados(fecha, t){
+  var per = null;
+  for(var i = 0; i < ROL_PERIODOS.length; i++){ if(fecha >= ROL_PERIODOS[i].desde) per = ROL_PERIODOS[i]; }
+  if(!per) return null;
+  var idx = ((_diasEntre(per.ancla, fecha) % 20) + 20) % 20;
+  for(var g in per.ciclo){ if(per.ciclo[g].charAt(idx) === String(t)) return {g: g, op: GRUPOS_ROL[g][0], ay: GRUPOS_ROL[g][1], dia: asNumDia(per.ciclo[g], idx)}; }
+  return null;
+}
+/* "Asistencia No.": qué número de día lleva en ese bloque de turno */
+function asNumDia(ciclo, idx){ var c = ciclo.charAt(idx), n = 1; while(n < 20 && ciclo.charAt((idx - n + 20) % 20) === c) n++; return n; }
+
+/* ---------- usuarios ---------- */
+function asCargarUsuarios(){
+  try{ var c = localStorage.getItem(AS_CLAVE_USR); if(c) asUsuarios = JSON.parse(c).usuarios || []; }catch(e){} _asAplicarNuevas();
+  fetch(AS_URL_USUARIOS, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ asUsuarios = j.usuarios || []; _asAplicarNuevas(); try{ localStorage.setItem(AS_CLAVE_USR, JSON.stringify(j)); }catch(e){} asPintar(); })
+    .catch(function(){ asPintar(); });
+}
+function _asUsuario(rpe){ for(var i = 0; i < asUsuarios.length; i++){ if(asUsuarios[i].rpe === rpe) return asUsuarios[i]; } return null; }
+function _asPorNombre(nom){ var n = _norm(nom); for(var i = 0; i < asUsuarios.length; i++){ if(_norm(asUsuarios[i].nom) === n) return asUsuarios[i]; } return null; }
+function asPassOk(u, pass){ return !!(u && u.hash && pass && _pbkdf2Hex(pass, u.salt, u.it || 20000) === u.hash); }
+
+/* ---------- pestañas ---------- */
+function asPestana(cual){
+  document.body.classList.toggle("tab-asis", cual === "asis");
+  document.getElementById("tbLect").classList.toggle("on", cual !== "asis");
+  document.getElementById("tbAsis").classList.toggle("on", cual === "asis");
+  if(cual === "asis") asPintar();
+}
+
+/* ---------- pantalla ---------- */
+function asDiaEntradas(datos, fecha){ return (datos.dias[fecha] && datos.dias[fecha].e) || []; }
+function asPintar(){
+  var datos = _asLeer(), act = asTurnoActual(), sel = document.getElementById("asDia");
+  var esp = asEsperados(act.fecha, act.t);
+  document.getElementById("asTurnoInfo").innerHTML = "<b>Turno actual:</b> " + AS_TURNOS[act.t].n + " (" + AS_TURNOS[act.t].h + ")" +
+    (esp ? " · <b>Le toca a:</b> " + esp.op + " y " + esp.ay + " (Grupo " + esp.g + ")" : "");
+  var previo = sel.value, dias = [];
+  for(var i = 0; i < 7; i++) dias.push(_sumarDias(act.fecha, -i));
+  sel.innerHTML = dias.map(function(d){ return '<option value="' + d + '">' + d + (d === act.fecha ? " (hoy)" : "") + "</option>"; }).join("");
+  if(previo && dias.indexOf(previo) >= 0) sel.value = previo;
+  var fecha = sel.value, ent = asDiaEntradas(datos, fecha), html = '<table class="as-tabla"><tr><th>Turno</th><th>Operador</th><th>Ayudante</th></tr>';
+  var dobla = asDoblaNoche(fecha, ent);
+  AS_ORDEN.forEach(function(t){
+    var e = asEsperados(fecha, t);
+    html += "<tr><td><b>" + AS_TURNOS[t].n + "</b><br><span class='as-nota'>" + AS_TURNOS[t].h + "</span></td>";
+    ["Operador", "Ayudante"].forEach(function(p){
+      var quien = e ? (p === "Operador" ? e.op : e.ay) : "";
+      var r = ent.filter(function(x){ return x.t === t && x.pue === p; });
+      var c = quien ? "<span class='as-nota'>Rol: " + quien + "</span><br>" : "";
+      if(r.length){
+        r.forEach(function(x){
+          c += "<span class='as-ok'>✔ " + x.nom + "</span> · entrada " + x.hr + asSalidaTxt(fecha, t) +
+            (x.cubre ? "<br><span class='as-info'>Cubre a " + x.cubre + "</span>" : "") +
+            (x.test ? "<br><span class='as-nota'>Testigo: " + x.test + "</span>" : "") + "<br>";
+        });
+      } else if(t === 1 && dobla){
+        var v = ent.filter(function(x){ return x.t === 3 && x.pue === p; })[0];
+        c += v ? "<span class='as-info'>↻ Doble turno: " + v.nom + "</span>" : "<span class='as-falta'>Falta firma</span>";
+      } else {
+        c += asYaPaso(fecha, t) ? "<span class='as-falta'>Falta firma</span>" : "<span class='as-nota'>Pendiente</span>";
+      }
+      html += "<td>" + c + "</td>";
+    });
+    html += "</tr>";
+  });
+  html += "</table>";
+  document.getElementById("asLista").innerHTML = html;
+  var pend = Object.keys(datos.dias).filter(function(d){ return !datos.dias[d].env && datos.dias[d].e.length; });
+  document.getElementById("asEnvio").innerHTML = pend.length
+    ? "📨 Días por enviar: " + pend.sort().join(", ") + " (se envían solos después de las 7:00 del día siguiente)."
+    : "✔ Todo lo de días anteriores ya se envió.";
+}
+function _asMomento(fecha, hhmm, masDias){ var p = fecha.split("-"), h = hhmm.split(":"); return new Date(+p[0], +p[1]-1, +p[2] + (masDias||0), +h[0], +h[1]); }
+function asYaPaso(fecha, t){ return new Date() >= _asMomento(fecha, AS_TURNOS[t].ini, 0); }
+function asSalidaTxt(fecha, t){ return new Date() >= _asMomento(fecha, AS_TURNOS[t].fin, t === 1 ? 1 : 0) ? " · salida " + AS_TURNOS[t].fin : ""; }
+/* Si a las 4:00 nadie registró el nocturno, la pareja de la tarde dobla turno */
+function asDoblaNoche(fecha, ent){
+  if(ent.some(function(x){ return x.t === 1; })) return false;
+  return new Date() >= _asMomento(fecha, "04:00", 1);
+}
+
+/* ---------- registro ---------- */
+function asAbrir(modo, sugerido){
+  asModo = modo;
+  var crear = modo === "crear";
+  document.getElementById("asTitulo").textContent = modo === "cobertura" ? "Cobertura sin usuario" : (crear ? "Crear mi contraseña" : "Registrar entrada");
+  document.getElementById("asBloqueUsuario").style.display = modo === "cobertura" ? "none" : "";
+  document.getElementById("asBloqueCob").style.display = modo === "cobertura" ? "" : "none";
+  ["asBloqueRpe","asBloquePass2"].forEach(function(id){ document.getElementById(id).style.display = crear ? "" : "none"; });
+  ["asBloqueTurno","asBloqueFirma"].forEach(function(id){ document.getElementById(id).style.display = crear ? "none" : ""; });
+  document.getElementById("asLblPass").textContent = crear ? "Contraseña nueva" : "Contraseña";
+  document.getElementById("asGuardar").textContent = crear ? "Crear contraseña" : "Registrar";
+  var act = asTurnoActual(), ts = document.getElementById("asTurno");
+  ts.innerHTML = [act.t].concat([1,2,3].filter(function(t){ return t !== act.t; })).map(function(t){
+    return '<option value="' + t + '">' + AS_TURNOS[t].n + " (" + AS_TURNOS[t].h + ")" + (t === act.t ? " — actual" : "") + "</option>";
+  }).join("");
+  var per = asUsuarios.filter(function(u){ return u.rol !== "supervisor" && u.hash; });
+  var lista = crear ? asUsuarios.filter(function(u){ return u.rol !== "supervisor" && !u.hash; }) : per;
+  document.getElementById("asPersona").innerHTML = '<option value="">— Elige tu nombre —</option>' +
+    lista.map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + (crear ? "" : " (" + u.rpe + ")") + "</option>"; }).join("");
+  document.getElementById("asTestigo").innerHTML = '<option value="">— Operador en turno —</option>' +
+    per.filter(function(u){ return u.pue === "Operador"; }).map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
+  ["asPass","asPass2","asRpeConf","asCobNombre","asCobRpe","asTestigoPass"].forEach(function(id){ document.getElementById(id).value = ""; });
+  if(sugerido) document.getElementById("asPersona").value = sugerido;
+  document.getElementById("asErr").textContent = (crear && !lista.length) ? "Todos ya tienen contraseña. Si alguien la olvidó, el supervisor se la restablece." :
+    (crear || per.length) ? "" : "⚠ No se ha cargado la lista de usuarios. Conecta la computadora a internet y vuelve a abrir esta pestaña.";
+  asLimpiarFirma(); asSugerir();
+  document.getElementById("asModal").style.display = "block";
+}
+function asCerrar(){ document.getElementById("asModal").style.display = "none"; }
+function _asPuestoElegido(){
+  if(asModo === "cobertura") return document.getElementById("asCobPuesto").value;
+  var u = _asUsuario(document.getElementById("asPersona").value); return u ? u.pue : "";
+}
+/* Si quien registra no es a quien le toca por rol, pregunta a quién cubre */
+function asSugerir(){
+  var t = +document.getElementById("asTurno").value, act = asTurnoActual();
+  var fecha = asFechaDeTurno(t, act), e = asEsperados(fecha, t), pue = _asPuestoElegido();
+  var u = asModo === "usuario" ? _asUsuario(document.getElementById("asPersona").value) : null;
+  var bloque = document.getElementById("asBloqueCubre"), sc = document.getElementById("asCubre");
+  if(!e || !pue || (u && (_norm(u.nom) === _norm(e.op) || _norm(u.nom) === _norm(e.ay)))){ bloque.style.display = "none"; sc.innerHTML = ""; return; }
+  var prin = pue === "Operador" ? e.op : e.ay, otro = pue === "Operador" ? e.ay : e.op;
+  sc.innerHTML = '<option value="' + prin + '">' + prin + '</option><option value="' + otro + '">' + otro + "</option>";
+  bloque.style.display = "";
+}
+/* El turno elegido a qué día de la lista pertenece */
+function asFechaDeTurno(t, act){
+  if(t === act.t) return act.fecha;
+  var hoy = _f(new Date());
+  if(t === 1 && new Date().getHours() < 4) return _sumarDias(hoy, -1);
+  return hoy;
+}
+function asGuardar(){
+  var err = document.getElementById("asErr"); err.textContent = "";
+  if(asModo === "crear") return asCrearPass();
+  var t = +document.getElementById("asTurno").value, fecha = asFechaDeTurno(t, asTurnoActual());
+  var reg = {t: t, hr: _hhmm(new Date()), ts: new Date().toISOString(), tipo: "Normal", cubre: "", test: "", testRpe: ""};
+  if(asModo === "usuario"){
+    var u = _asUsuario(document.getElementById("asPersona").value);
+    if(!u){ err.textContent = "Elige tu nombre."; return; }
+    document.getElementById("asGuardar").disabled = true; document.getElementById("asGuardar").textContent = "Revisando…";
+    var ok = asPassOk(u, document.getElementById("asPass").value);
+    document.getElementById("asGuardar").disabled = false; document.getElementById("asGuardar").textContent = "Registrar";
+    if(!ok){ err.textContent = "Contraseña incorrecta. Si la olvidaste, pídele al supervisor que la cambie."; return; }
+    reg.rpe = u.rpe; reg.nom = u.nom; reg.pue = u.pue;
+  } else {
+    var nom = document.getElementById("asCobNombre").value.trim(), rpe = document.getElementById("asCobRpe").value.trim().toUpperCase();
+    var tst = _asUsuario(document.getElementById("asTestigo").value);
+    if(nom.length < 5 || rpe.length < 4){ err.textContent = "Escribe el nombre completo y el RPE de quien cubre."; return; }
+    if(!tst){ err.textContent = "Elige al operador en turno que sirve de testigo."; return; }
+    if(!asPassOk(tst, document.getElementById("asTestigoPass").value)){ err.textContent = "La contraseña del testigo es incorrecta."; return; }
+    reg.rpe = rpe; reg.nom = nom; reg.pue = document.getElementById("asCobPuesto").value; reg.tipo = "Cobertura"; reg.test = tst.nom; reg.testRpe = tst.rpe;
+  }
+  if(document.getElementById("asBloqueCubre").style.display !== "none"){
+    reg.cubre = document.getElementById("asCubre").value;
+    if(reg.tipo === "Normal") reg.tipo = "Cambio";
+  }
+  if(!asFirmado){ err.textContent = "Falta la firma."; return; }
+  var e = asEsperados(fecha, t); reg.asisNo = e ? e.dia : "";
+  reg.fir = _asFirmaPng();
+  var datos = _asLeer(); if(!datos.dias[fecha]) datos.dias[fecha] = {e: [], env: false};
+  if(datos.dias[fecha].e.some(function(x){ return x.rpe === reg.rpe && x.t === t; })){ err.textContent = "Esta persona ya registró su entrada en este turno."; return; }
+  datos.dias[fecha].e.push(reg); datos.dias[fecha].env = false;
+  if(!_asEscribir(datos)){ err.textContent = "No se pudo guardar en esta computadora (memoria del navegador llena o bloqueada)."; return; }
+  asCerrar(); asPintar(); asEnviarPendientes();
+  // ofrecer registrar al compañero (él pone SU contraseña)
+  var comp = null;
+  if(e){ var otroNom = reg.pue === "Operador" ? e.ay : e.op; comp = _asPorNombre(otroNom); }
+  var yaComp = comp && datos.dias[fecha].e.some(function(x){ return x.rpe === comp.rpe && x.t === t; });
+  if(comp && !yaComp && confirm("✔ Entrada registrada: " + reg.nom + ".\n\n¿Registrar también a tu compañero (" + comp.nom + ")? Él tendrá que poner SU contraseña y su firma.")){
+    asAbrir("usuario", comp.rpe);
+  } else alert("✔ Entrada registrada: " + reg.nom + " — " + AS_TURNOS[t].n + " " + reg.hr);
+}
+
+/* ---------- crear contraseña (primera vez) ----------
+   Se manda SOLO la huella (hash) al servidor; la contraseña no viaja ni se guarda.
+   Mientras el servidor la publica (unos minutos), esta computadora ya la acepta. */
+var AS_CLAVE_NUEVAS = "usuariosNuevosHUI_v1";
+function asCrearPass(){
+  var err = document.getElementById("asErr"), u = _asUsuario(document.getElementById("asPersona").value);
+  var p1 = document.getElementById("asPass").value, p2 = document.getElementById("asPass2").value;
+  if(!u){ err.textContent = "Elige tu nombre."; return; }
+  if(document.getElementById("asRpeConf").value.trim().toUpperCase() !== u.rpe){ err.textContent = "El RPE no coincide con el nombre elegido."; return; }
+  if(p1.length < 8 || !/[a-zA-Z]/.test(p1) || !/[0-9]/.test(p1)){ err.textContent = "La contraseña debe tener mínimo 8 caracteres, con letras y números."; return; }
+  if(p1 !== p2){ err.textContent = "Las dos contraseñas no son iguales."; return; }
+  var b = new Uint8Array(16); crypto.getRandomValues(b);
+  var salt = ""; for(var i = 0; i < 16; i++) salt += ("0" + b[i].toString(16)).slice(-2);
+  var it = 20000, hash = _pbkdf2Hex(p1, salt, it);
+  var fd = new FormData();
+  fd.append("access_key", WEB3FORMS_KEY);
+  fd.append("subject", "USUARIO_HUI - Contraseña creada - " + u.nom);
+  fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
+  fd.append("Nombre", u.nom); fd.append("RPE", u.rpe);
+  fd.append("datos", "USR64[" + _b64utf8(JSON.stringify({rpe: u.rpe, salt: salt, it: it, hash: hash, ts: new Date().toISOString()})) + "]FIN");
+  document.getElementById("asGuardar").disabled = true;
+  fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
+    .then(function(){
+      var n = {}; try{ n = JSON.parse(localStorage.getItem(AS_CLAVE_NUEVAS) || "{}"); }catch(e){}
+      n[u.rpe] = {salt: salt, it: it, hash: hash}; try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){}
+      _asAplicarNuevas(); document.getElementById("asGuardar").disabled = false; asCerrar();
+      alert("✔ Contraseña creada para " + u.nom + ".\nYa puedes registrar tu entrada.");
+    })
+    .catch(function(){ document.getElementById("asGuardar").disabled = false; err.textContent = "No se pudo enviar (¿hay internet?). Intenta de nuevo."; });
+}
+/* Las creadas en esta PC valen solo mientras el servidor no publique una (si el supervisor la restablece, gana la del servidor) */
+function _asAplicarNuevas(){
+  var n = {}; try{ n = JSON.parse(localStorage.getItem(AS_CLAVE_NUEVAS) || "{}"); }catch(e){}
+  var cambio = false;
+  asUsuarios.forEach(function(u){ if(u.hash && !u.local && n[u.rpe]){ delete n[u.rpe]; cambio = true; } });
+  if(cambio){ try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){} }
+  asUsuarios.forEach(function(u){ if(!u.hash && n[u.rpe]){ u.hash = n[u.rpe].hash; u.salt = n[u.rpe].salt; u.it = n[u.rpe].it; u.local = true; } });
+}
+
+/* ---------- firma ---------- */
+(function(){
+  var cv = document.getElementById("asFirma"), ctx = cv.getContext("2d"), pint = false;
+  function pos(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
+  cv.addEventListener("pointerdown", function(ev){ pint = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#0a2a6b"; ctx.stroke(); asFirmado = true; ev.preventDefault(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
+})();
+function asLimpiarFirma(){ var cv = document.getElementById("asFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); asFirmado = false; }
+function _asFirmaPng(){
+  var cv = document.getElementById("asFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80;
+  c2.getContext("2d").drawImage(cv, 0, 0, 250, 80); return c2.toDataURL("image/png");
+}
+
+/* ---------- envío diario (un correo por día) ---------- */
+var _asEnviando = false;
+function _b64utf8(s){ var b = _utf8(s), bin = ""; for(var i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]); return btoa(bin); }
+function asEnviarPendientes(){
+  if(_asEnviando || modoPrueba) return;
+  var datos = _asLeer(), ahora = new Date();
+  var listos = Object.keys(datos.dias).filter(function(d){ return !datos.dias[d].env && ahora >= _asMomento(d, "07:00", 1); }).sort();
+  if(!listos.length) return;
+  _asEnviando = true;
+  var d = listos[0], dia = datos.dias[d];
+  var paquete = {tipo: "ASISTENCIA", version: "v41", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var fd = new FormData();
+  fd.append("access_key", WEB3FORMS_KEY);
+  fd.append("subject", "ASISTENCIA_HUI - " + d);
+  fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
+  fd.append("Fecha", d);
+  fd.append("Registros", String(dia.e.length));
+  fd.append("datos", "ASIS64[" + _b64utf8(JSON.stringify(paquete)) + "]FIN");
+  fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
+    .then(function(){
+      var x = _asLeer(); if(x.dias[d]){ x.dias[d].env = true; x.dias[d].envTs = new Date().toISOString(); }
+      // limpiar días enviados de hace más de 21 días
+      var lim = _sumarDias(_f(new Date()), -21);
+      Object.keys(x.dias).forEach(function(k){ if(k < lim && x.dias[k].env) delete x.dias[k]; });
+      _asEscribir(x); _asEnviando = false; asPintar(); asEnviarPendientes();
+    })
+    .catch(function(){ _asEnviando = false; });
+}
+window.addEventListener("online", asEnviarPendientes);
+setInterval(asEnviarPendientes, 15 * 60 * 1000);
+setInterval(function(){ if(document.body.classList.contains("tab-asis")) asPintar(); }, 60 * 1000);
+asCargarUsuarios();
+setTimeout(asEnviarPendientes, 4000);
+</script>
+<!-- =================== FIN ASISTENCIA =================== -->
 
 </body>
 </html>
