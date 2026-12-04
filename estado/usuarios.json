@@ -1,0 +1,53 @@
+{
+ "generado": "2026-12-04T23:27:12.534Z",
+ "usuarios": [
+  {
+   "rpe": "9B1T6",
+   "nom": "Juan Eduardo Hernández Aguilar",
+   "pue": "Operador",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9B1WX",
+   "nom": "Héctor Gutiérrez Ovalle",
+   "pue": "Ayudante",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9B1LR",
+   "nom": "Juan José Colín Ayala",
+   "pue": "Operador",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9MCTE",
+   "nom": "Alan Zuñiga Castillo",
+   "pue": "Ayudante",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9B1TP",
+   "nom": "Miguel Fraga Soto",
+   "pue": "Operador",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9MCUU",
+   "nom": "Mario García Salinas",
+   "pue": "Ayudante",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9B1MK",
+   "nom": "Jorge A. Tijerina Llera",
+   "pue": "Operador",
+   "rol": "operador"
+  },
+  {
+   "rpe": "9MCML",
+   "nom": "Efraim Gilberto Garza Elguezabal",
+   "pue": "Ayudante",
+   "rol": "operador"
+  }
+ ]
+}
