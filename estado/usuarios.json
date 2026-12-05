@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-05T20:06:13.510Z",
+ "generado": "2026-12-05T21:29:09.435Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -11,7 +11,10 @@
    "rpe": "9B1WX",
    "nom": "Héctor Gutiérrez Ovalle",
    "pue": "Ayudante",
-   "rol": "operador"
+   "rol": "operador",
+   "salt": "46f496fbd9f7df9c173ea57cef46218d",
+   "hash": "f3e9564a88b17c8986e10efa2d6fde0b2e1d4a77a753e169362ea4f9bb59d368",
+   "it": 20000
   },
   {
    "rpe": "9B1LR",
