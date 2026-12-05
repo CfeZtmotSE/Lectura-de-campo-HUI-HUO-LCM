@@ -80,7 +80,13 @@ function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b
 /* Un día completo reemplaza lo que hubiera de ese día (si se reenvía, no se duplica) */
 function _asGuardarDia(ss, p) {
   var h = ss.getSheetByName(AS_HOJA), datos = h.getDataRange().getValues();
-  for (var i = datos.length - 1; i >= 1; i--) { if (String(datos[i][0]) === p.fecha) h.deleteRow(i + 1); }
+  // v43: se reemplaza SOLO la firma de la misma persona en el mismo turno (no el día completo),
+  // así un envío de otro equipo no borra lo que mandó la PC de la subestación.
+  var T = {1: 'Nocturno', 2: 'Matutino', 3: 'Vespertino'}, claves = {};
+  (p.entradas || []).forEach(function (e) { claves[String(e.rpe).toUpperCase() + '|' + T[e.t]] = 1; });
+  for (var i = datos.length - 1; i >= 1; i--) {
+    if (String(datos[i][0]) === p.fecha && claves[String(datos[i][5]).toUpperCase() + '|' + datos[i][1]]) h.deleteRow(i + 1);
+  }
   try { cbAltaCoberturas(p.entradas); } catch (e) { Logger.log('cbAltaCoberturas: ' + e); } // Cambios.gs (Fase 2B)
   var ahora = new Date();
   var filas = (p.entradas || []).map(function (e) {

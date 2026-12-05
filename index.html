@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v42</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v43</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v42">
+    <input type="hidden" name="_app_version" value="v43">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2862,9 +2862,19 @@ async function generarPDF(datos){
     <h2 style="margin:0 0 6px;">🕘 Lista de asistencia — S.E. Huinalá</h2>
     <p class="as-nota" style="margin:0 0 12px;">Cada quien registra su entrada con su RPE, su contraseña y su firma. La salida se pone sola con la hora oficial del turno.</p>
     <div id="asTurnoInfo" style="margin-bottom:10px;"></div>
+    <div id="asEquipoAviso" style="display:none; background:#7c2d12; color:#fff; padding:10px; border-radius:6px; margin-bottom:10px;">
+      ⚠ <b>Este equipo no está autorizado para registrar asistencia.</b> La asistencia solo se registra en la computadora de la subestación.
+      <div style="margin-top:8px;"><a href="javascript:void(0)" onclick="document.getElementById('asEquipoForm').style.display=''" style="color:#fde68a;">Autorizar este equipo (solo supervisor)</a></div>
+      <div id="asEquipoForm" style="display:none; margin-top:8px;">
+        <select id="asEquipoSup" style="padding:8px; width:100%; margin-bottom:6px;"></select>
+        <input type="password" id="asEquipoPass" placeholder="Contraseña del supervisor" autocomplete="off" style="padding:8px; width:100%; margin-bottom:6px;">
+        <button class="as-btn" onclick="asAutorizarEquipo()">Autorizar este equipo</button>
+        <div class="as-err" id="asEquipoErr"></div>
+      </div>
+    </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="as-btn" onclick="asAbrir('usuario')">✍ Registrar entrada</button>
-      <button class="as-btn sec" onclick="asAbrir('cobertura')">👤 Cobertura sin usuario</button>
+      <button class="as-btn as-solo-equipo" onclick="asAbrir('usuario')">✍ Registrar entrada</button>
+      <button class="as-btn sec as-solo-equipo" onclick="asAbrir('cobertura')">👤 Cobertura sin usuario</button>
       <button class="as-btn sec" onclick="asAbrir('crear')">🔑 Crear mi contraseña (primera vez)</button>
     </div>
     <div id="asEnvio" class="as-nota" style="margin-top:10px;"></div>
@@ -3045,7 +3055,33 @@ function asPestana(cual){
 
 /* ---------- pantalla ---------- */
 function asDiaEntradas(datos, fecha){ return (datos.dias[fecha] && datos.dias[fecha].e) || []; }
+/* ---------- equipo autorizado (solo aquí se registra asistencia) ---------- */
+var AS_CLAVE_EQUIPO = "equipoAsistenciaHUI_v1";
+function asEquipo(){ try{ var t = localStorage.getItem(AS_CLAVE_EQUIPO); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+function asAutorizarEquipo(){
+  var u = _asUsuario(document.getElementById("asEquipoSup").value), err = document.getElementById("asEquipoErr");
+  if(!u || u.rol !== "supervisor"){ err.textContent = "Elige al supervisor."; return; }
+  if(!asPassOk(u, document.getElementById("asEquipoPass").value)){ err.textContent = "Contraseña incorrecta."; return; }
+  var b = new Uint8Array(6); crypto.getRandomValues(b); var id = "";
+  for(var i = 0; i < 6; i++) id += ("0" + b[i].toString(16)).slice(-2);
+  try{ localStorage.setItem(AS_CLAVE_EQUIPO, JSON.stringify({id: id, por: u.rpe, ts: new Date().toISOString()})); }catch(e){ err.textContent = "No se pudo guardar en este navegador."; return; }
+  document.getElementById("asEquipoPass").value = "";
+  alert("✔ Equipo autorizado para registrar asistencia (" + u.nom + ").");
+  asPintar();
+}
+function asPintarEquipo(){
+  var ok = !!asEquipo();
+  document.getElementById("asEquipoAviso").style.display = ok ? "none" : "";
+  [].forEach.call(document.querySelectorAll(".as-solo-equipo"), function(b){ b.style.display = ok ? "" : "none"; });
+  if(!ok){
+    var sel = document.getElementById("asEquipoSup"), prev = sel.value;
+    sel.innerHTML = '<option value="">— Supervisor —</option>' + asUsuarios.filter(function(u){ return u.rol === "supervisor" && u.hash; })
+      .map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
+    sel.value = prev;
+  }
+}
 function asPintar(){
+  asPintarEquipo();
   var datos = _asLeer(), act = asTurnoActual(), sel = document.getElementById("asDia");
   var esp = asEsperados(act.fecha, act.t);
   document.getElementById("asTurnoInfo").innerHTML = "<b>Turno actual:</b> " + AS_TURNOS[act.t].n + " (" + AS_TURNOS[act.t].h + ")" +
@@ -3149,6 +3185,7 @@ function asFechaDeTurno(t, act){
 function asGuardar(){
   var err = document.getElementById("asErr"); err.textContent = "";
   if(asModo === "crear") return asCrearPass();
+  if(!asEquipo()){ err.textContent = "Este equipo no está autorizado para registrar asistencia."; return; }
   var t = +document.getElementById("asTurno").value, fecha = asFechaDeTurno(t, asTurnoActual());
   var reg = {t: t, hr: _hhmm(new Date()), ts: new Date().toISOString(), tipo: "Normal", cubre: "", test: "", testRpe: ""};
   if(asModo === "usuario"){
@@ -3252,7 +3289,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v41", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v43", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3577,7 +3614,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v42";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v43";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
