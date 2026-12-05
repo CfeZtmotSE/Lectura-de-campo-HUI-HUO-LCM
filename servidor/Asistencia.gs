@@ -72,6 +72,7 @@ function procesarAsistencia() {
     });
     hilo.addLabel(etiqueta).markRead().moveToArchive();
   });
+  try { procesarCambios(); } catch (e) { Logger.log('procesarCambios: ' + e); } // Cambios.gs (Fase 2B)
   if (_asProcesarCambiosHoja(ss) || cambioUsuarios) publicarUsuarios();
 }
 function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString('UTF-8'); }
@@ -80,6 +81,7 @@ function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b
 function _asGuardarDia(ss, p) {
   var h = ss.getSheetByName(AS_HOJA), datos = h.getDataRange().getValues();
   for (var i = datos.length - 1; i >= 1; i--) { if (String(datos[i][0]) === p.fecha) h.deleteRow(i + 1); }
+  try { cbAltaCoberturas(p.entradas); } catch (e) { Logger.log('cbAltaCoberturas: ' + e); } // Cambios.gs (Fase 2B)
   var ahora = new Date();
   var filas = (p.entradas || []).map(function (e) {
     var t = AS_TURNOS[e.t] || ['?', '', ''];
@@ -229,10 +231,11 @@ function correoSemanalAsistencia() {
 /* También se puede correr a mano: enviarListaSemana('2026-11-30') */
 function enviarListaSemana(lunes) {
   var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
-  var dias = [], resumen = [];
+  var dias = [], resumen = [], folios = {};
+  try { folios = cbMapaFolios(); } catch (e) { Logger.log('cbMapaFolios: ' + e); }   // Cambios.gs (Fase 2C)
   for (var i = 0; i < 7; i++) {
     var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent);
-    dias.push(_asHtmlDia(f, ent, a));
+    dias.push(_asHtmlDia(f, ent, a, folios));
     resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
   }
   var html = '<html><head><meta charset="utf-8"><style>' +
@@ -241,18 +244,20 @@ function enviarListaSemana(lunes) {
     'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
     '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:30px} img{height:28px}' +
     '</style></head><body>' + dias.join('') + '</body></html>';
-  var fin = _asMasDias(lunes, 6);
+  var fin = _asMasDias(lunes, 6), estad = '';
+  try { estad = cbTextoEstadistica(); } catch (e) { Logger.log('cbTextoEstadistica: ' + e); }   // Cambios.gs (Fase 2C)
   var pdf = Utilities.newBlob(html, 'text/html', 'lista.html').getAs('application/pdf')
     .setName('Lista de asistencia HUI ' + lunes + ' a ' + fin + '.pdf');
   MailApp.sendEmail({
     to: AS_CORREO,
     subject: 'Lista de asistencia HUI — semana del ' + lunes + ' al ' + fin,
-    body: 'Lista de asistencia de la S.E. Huinalá, semana del ' + lunes + ' al ' + fin + '.\n\n' + resumen.join('\n') +
+    body: 'Lista de asistencia de la S.E. Huinalá, semana del ' + lunes + ' al ' + fin + '.\n\n' + resumen.join('\n') + estad +
           '\n\nLas casillas REVISÓ y VoBo quedan para firma (más adelante se firmarán en la plataforma).',
     attachments: [pdf]
   });
 }
-function _asHtmlDia(fecha, ent, a) {
+function _asHtmlDia(fecha, ent, a, folios) {
+  folios = folios || {};
   var p = fecha.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
   var dia = Utilities.formatDate(d, _asTz(), 'EEEE, d \'de\' MMMM \'de\' yyyy');
   var nombresDia = {Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado', Sunday: 'domingo',
@@ -265,7 +270,7 @@ function _asHtmlDia(fecha, ent, a) {
     var tt = AS_TURNOS[t];
     var firma = e.fir ? '<img src="' + e.fir + '">' : '';
     return '<td style="text-align:center">' + e.hr + '</td><td style="text-align:center">' + firma + '</td>' +
-           '<td style="text-align:center">' + tt[2] + '</td><td style="text-align:center;font-size:7pt">Fin de turno</td>';
+           '<td style="text-align:center">' + tt[2] + '</td><td></td>';
   }
   AS_FIJOS.forEach(function (f) {
     var nf = _asNorm(f[1]);
@@ -277,16 +282,17 @@ function _asHtmlDia(fecha, ent, a) {
     filas += '<tr><td class="nom"><b>' + pue + '</b><br>' + f[1].toUpperCase() + ' ' + f[0] + (f[3] ? ' PLAZA (' + f[3] + ')' : '') + '</td>' +
              celda(propia, propia && propia.t) + '<td></td></tr>';
     var txtCob = '', celdaCob = '<td></td><td></td><td></td><td></td>';
-    if (cub) { txtCob = cub.nom + (cub.tipo === 'Cobertura' ? ' (cobertura, testigo: ' + cub.test + ')' : ''); celdaCob = celda(cub, cub.t); }
+    var folio = folios[fecha + '|' + nf] || '';   // folio del cambio económico (día D o E) de la persona cubierta
+    if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
     else if (a.dobla) {
       // nocturno sin registro: la pareja de la tarde dobla turno
       var esp1 = _asEsperados(fecha, 1);
       if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
         var v = ent.filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];
-        if (v) { txtCob = v.nom + ' (doble turno)'; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center;font-size:7pt">Continúa turno</td><td style="text-align:center">07:00</td><td style="text-align:center;font-size:7pt">Fin de turno</td>'; }
+        if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td></td><td style="text-align:center">07:00</td><td></td>'; }
       }
     }
-    filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td></td></tr>';
+    filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td style="text-align:center">' + (cub ? folio : '') + '</td></tr>';
   });
   var extra = ent.filter(function (e, i) { return !usados[i]; }).map(function (e) { return e.nom + ' (' + AS_TURNOS[e.t][0] + ' ' + e.hr + ')'; });
   var obs = [];
