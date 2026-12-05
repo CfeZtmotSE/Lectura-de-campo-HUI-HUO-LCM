@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-05T01:43:21.969Z",
+ "generado": "2026-12-05T02:07:01.174Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -68,7 +68,10 @@
    "rpe": "9EW1G",
    "nom": "Víctor Rendón Lira",
    "pue": "Supervisor",
-   "rol": "supervisor"
+   "rol": "supervisor",
+   "salt": "48749259a80ab0ba4dad5753faea9af2",
+   "hash": "db52fe7157c817781ab3587cad32976749214bc2435f0a121dd44eacf0e10764",
+   "it": 20000
   }
  ]
 }
