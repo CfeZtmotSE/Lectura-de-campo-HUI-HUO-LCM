@@ -2998,6 +2998,22 @@ function _pbkdf2Hex(pass, saltHex, iter){
   return hex;
 }
 
+/* v46 (3A) llave de supervisor: PBKDF2 con sal = texto UTF-8 (salt + "|llave"); prueba = HMAC-SHA256(llave, canon) */
+function _hexBytes(h){ var o = new Uint8Array(h.length / 2); for(var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i*2, 2), 16); return o; }
+function _bytesHex(t){ var x = ""; for(var q = 0; q < t.length; q++) x += ("0" + t[q].toString(16)).slice(-2); return x; }
+function _llaveHex(pass, saltHex){
+  var p = _hmacPrep(_utf8(pass)), salt = _utf8(saltHex + "|llave");
+  var s1 = new Uint8Array(salt.length + 4); s1.set(salt); s1[salt.length + 3] = 1;
+  var u = _hmac(p, s1), t = new Uint8Array(u);
+  for(var n = 1; n < 20000; n++){ u = _hmac(p, u); for(var j = 0; j < 32; j++) t[j] ^= u[j]; }
+  return _bytesHex(t);
+}
+function _canonAcc(a){
+  return [a.accion, a.id, a.rpe, a.ts, (a.ids || []).join(","), a.lunes || "", a.obj || "", a.op || "",
+          _bytesHex(_sha256(_utf8(a.firma || ""))), _bytesHex(_sha256(_utf8(JSON.stringify(a.coment || {}))))].join("|");
+}
+function supPrueba(a, llaveHex){ return _bytesHex(_hmac(_hmacPrep(_hexBytes(llaveHex)), _utf8(_canonAcc(a)))); }
+
 /* ---------- datos locales ---------- */
 function _asLeer(){ try{ var t = localStorage.getItem(AS_CLAVE); return t ? JSON.parse(t) : {dias: {}}; }catch(e){ return {dias: {}}; } }
 function _asEscribir(d){ try{ localStorage.setItem(AS_CLAVE, JSON.stringify(d)); return true; }catch(e){ return false; } }
@@ -3247,13 +3263,15 @@ function asCrearPass(){
   fd.append("subject", "USUARIO_HUI - Contraseña creada - " + u.nom);
   fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
   fd.append("Nombre", u.nom); fd.append("RPE", u.rpe);
-  fd.append("datos", "USR64[" + _b64utf8(JSON.stringify({rpe: u.rpe, salt: salt, it: it, hash: hash, ts: new Date().toISOString()})) + "]FIN");
+  var usr = {rpe: u.rpe, salt: salt, it: it, hash: hash, ts: new Date().toISOString()}, llave = "";
+  if(u.rol === "supervisor"){ llave = _llaveHex(p1, salt); usr.llave = llave; }
+  fd.append("datos", "USR64[" + _b64utf8(JSON.stringify(usr)) + "]FIN");
   document.getElementById("asGuardar").disabled = true;
   fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
     .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
     .then(function(){
       var n = {}; try{ n = JSON.parse(localStorage.getItem(AS_CLAVE_NUEVAS) || "{}"); }catch(e){}
-      n[u.rpe] = {salt: salt, it: it, hash: hash}; try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){}
+      n[u.rpe] = {salt: salt, it: it, hash: hash, llave: !!llave}; try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){}
       _asAplicarNuevas(); document.getElementById("asGuardar").disabled = false; asCerrar();
       alert("✔ Contraseña creada para " + u.nom + ".\nYa puedes registrar tu entrada.");
     })
@@ -3265,7 +3283,7 @@ function _asAplicarNuevas(){
   var cambio = false;
   asUsuarios.forEach(function(u){ if(u.hash && !u.local && n[u.rpe]){ delete n[u.rpe]; cambio = true; } });
   if(cambio){ try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){} }
-  asUsuarios.forEach(function(u){ if(!u.hash && n[u.rpe]){ u.hash = n[u.rpe].hash; u.salt = n[u.rpe].salt; u.it = n[u.rpe].it; u.local = true; } });
+  asUsuarios.forEach(function(u){ if(!u.hash && n[u.rpe]){ u.hash = n[u.rpe].hash; u.salt = n[u.rpe].salt; u.it = n[u.rpe].it; u.local = true; if(n[u.rpe].llave) u.llave = true; } });
 }
 
 /* ---------- firma ---------- */
@@ -3723,6 +3741,7 @@ setTimeout(cbEnviarPendientes, 5000);
       <b id="supHola"></b>
       <button class="as-btn sec" style="padding:6px 12px;" onclick="supSalir(true)">Salir</button>
     </div>
+    <div id="supAvisoLlave" class="as-err" style="display:none;">⚠ Debes volver a crear tu contraseña una vez (para poder firmar autorizaciones). Pide que marquen «Restablecer» en tu usuario, espera unos 10 minutos y créala de nuevo en esta pestaña. Mientras tanto no podrás autorizar ni rechazar.</div>
     <h3 style="margin:12px 0 4px;">Pendientes de autorización</h3>
     <div style="margin:6px 0;"><a href="javascript:void(0)" onclick="supTodos(true)" style="color:var(--accent2); font-size:.85rem;">Marcar todos</a> ·
       <a href="javascript:void(0)" onclick="supTodos(false)" style="color:var(--accent2); font-size:.85rem;">Quitar marcas</a></div>
@@ -3798,6 +3817,7 @@ function supEntrar(){
   supUser = u; supSel = {}; document.getElementById("supPass").value = ""; _supErr("");
   document.getElementById("supLogin").style.display = "none"; document.getElementById("supPanel").style.display = "block";
   document.getElementById("supHola").textContent = "Hola, " + u.nom + " — firmas en " + (SUP_ROL[u.rpe] || "AUTORIZA");
+  document.getElementById("supAvisoLlave").style.display = u.llave ? "none" : "block";
   supPintar();
 }
 /* Crear contraseña: igual que la Fase 1 (USR64 por Web3Forms; el servidor acepta solo si aún no tiene) */
@@ -3816,13 +3836,15 @@ function supCrearPass(){
   fd.append("subject", "USUARIO_HUI - Contraseña creada - " + u.nom);
   fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
   fd.append("Nombre", u.nom); fd.append("RPE", u.rpe);
-  fd.append("datos", "USR64[" + _b64utf8(JSON.stringify({rpe: u.rpe, salt: salt, it: it, hash: hash, ts: new Date().toISOString()})) + "]FIN");
+  var usr = {rpe: u.rpe, salt: salt, it: it, hash: hash, ts: new Date().toISOString()}, llave = "";
+  if(u.rol === "supervisor"){ llave = _llaveHex(p1, salt); usr.llave = llave; }
+  fd.append("datos", "USR64[" + _b64utf8(JSON.stringify(usr)) + "]FIN");
   document.getElementById("supBtnCrear").disabled = true;
   fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
     .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
     .then(function(){
       var n = {}; try{ n = JSON.parse(localStorage.getItem(AS_CLAVE_NUEVAS) || "{}"); }catch(e){}
-      n[u.rpe] = {salt: salt, it: it, hash: hash}; try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){}
+      n[u.rpe] = {salt: salt, it: it, hash: hash, llave: !!llave}; try{ localStorage.setItem(AS_CLAVE_NUEVAS, JSON.stringify(n)); }catch(e){}
       _asAplicarNuevas(); document.getElementById("supBtnCrear").disabled = false;
       ["supPass1", "supPass2", "supRpe"].forEach(function(i){ document.getElementById(i).value = ""; });
       supCambioNombre();
@@ -3895,7 +3917,9 @@ function supCerrar(){ var m = document.getElementById("supModal"); if(m) m.style
 function supConfirmar(){
   var err = document.getElementById("supModalErr"); err.textContent = "";
   if(!supUser){ supCerrar(); return; }
-  if(!asPassOk(supUser, document.getElementById("supPassModal").value)){ err.textContent = "Contraseña incorrecta."; return; }
+  var pw = document.getElementById("supPassModal").value;
+  if(!asPassOk(supUser, pw)){ err.textContent = "Contraseña incorrecta."; return; }
+  if(!supUser.llave){ err.textContent = "Tu usuario aún no tiene llave: vuelve a crear tu contraseña (ver aviso en la pantalla principal)."; return; }
   var ids = supIdsMarcados(); if(!ids.length){ err.textContent = "Ya no hay cambios pendientes marcados."; return; }
   var acc = {accion: supModo, id: _cbNuevoId(), ids: ids, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), env: false};
   if(supModo === "autorizar"){
@@ -3906,6 +3930,7 @@ function supConfirmar(){
     if(!mo){ err.textContent = "Escribe el motivo del rechazo."; return; }
     acc.motivo = mo;
   }
+  acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
   cbAcc.push(acc);
   if(!_cbGuardar()){ cbAcc.pop(); err.textContent = "No se pudo guardar en esta computadora (memoria llena o bloqueada)."; return; }
   supSel = {}; supCerrar(); supPintar(); cbEnviarPendientes();

@@ -293,6 +293,7 @@ function cbRolFirmaPorNombre(nom) {
 function cbAutorizar(ctx, a) {
   var sup = cbSupervisor(a.rpe), u = cbUsuario(ctx, a.rpe);
   if (!sup || !u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien autoriza no es supervisor activo: ' + a.rpe};
+  if (!_supVerificar(a, ctx.usr)) return {msg: 'autorización RECHAZADA por el servidor (llave/prueba): ' + a.rpe};
   if (String(a.firma || '').indexOf('data:image/png;base64,') !== 0) return {msg: 'falta la firma de quien autoriza'};
   if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};
   if (isNaN(Date.parse(a.ts))) return {msg: 'fecha de autorización inválida'};
@@ -337,6 +338,7 @@ function cbAutorizar(ctx, a) {
 function cbRechazar(ctx, a) {
   var sup = cbSupervisor(a.rpe), u = cbUsuario(ctx, a.rpe);
   if (!sup || !u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien rechaza no es supervisor activo: ' + a.rpe};
+  if (!_supVerificar(a, ctx.usr)) return {msg: 'rechazo RECHAZADO por el servidor (llave/prueba): ' + a.rpe};
   var motivo = String(a.motivo || '').trim().slice(0, 300);
   if (!motivo) return {msg: 'falta el motivo del rechazo'};
   if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};

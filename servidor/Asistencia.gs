@@ -21,7 +21,9 @@ var AS_COLS = ['Fecha', 'Turno', 'Horario', 'Hora entrada', 'Asistencia No.', 'R
                'Cubre a', 'Testigo', 'RPE testigo', 'Registrado', 'Recibido', 'Firma'];
 var AS_COLS_USR = ['RPE', 'Nombre', 'Puesto', 'Plaza', 'Rol', 'Activo', 'Restablecer', 'Contraseña nueva',
                    'Salt', 'Hash', 'Iter', 'Actualizado', 'Nota',
-                   'Puesto temporal', 'Desde', 'Hasta', 'Vacaciones del', 'Vacaciones al'];  // v44 (N a R)
+                   'Puesto temporal', 'Desde', 'Hasta', 'Vacaciones del', 'Vacaciones al',  // v44 (N a R)
+                   'Llave'];  // v46 (S): llave de supervisor, NUNCA se publica
+var AS_HOJA_BIT = 'Bitácora';
 var AS_TURNOS = {1: ['Nocturno', '23:00', '07:00'], 2: ['Matutino', '07:00', '15:00'], 3: ['Vespertino', '15:00', '23:00']};
 // Orden de la lista oficial (mismo que el formato impreso)
 var AS_FIJOS = [
@@ -105,6 +107,8 @@ function _asGuardarHuella(ss, p) {
     if (String(v[i][0]).toUpperCase() !== String(p.rpe).toUpperCase()) continue;
     if (v[i][9]) { h.getRange(i + 1, 13).setValue('Intento de crear contraseña ' + p.ts + ' RECHAZADO (ya tenía una)'); return false; }
     h.getRange(i + 1, 9, 1, 5).setValues([[p.salt, p.hash, p.it, new Date(), 'Creada por él en la PC']]);
+    _asAsegurarColLlave(h);
+    h.getRange(i + 1, 19).setValue(/^[0-9a-f]{64}$/.test(String(p.llave || '')) && String(v[i][4]) === 'supervisor' ? String(p.llave) : '');
     return true;
   }
   return false;
@@ -118,6 +122,7 @@ function _asProcesarCambiosHoja(ss) {
     if (v[i][6] === true) {
       h.getRange(fila, 7).setValue(false);
       h.getRange(fila, 8, 1, 6).setValues([['', '', '', '', new Date(), 'Restablecida: debe crear una nueva en la PC']]);
+      _asAsegurarColLlave(h); h.getRange(fila, 19).setValue('');
       hubo = true;
     } else if (String(v[i][7]).length) {
       var pw = String(v[i][7]);
@@ -125,6 +130,7 @@ function _asProcesarCambiosHoja(ss) {
       if (pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) { h.getRange(fila, 13).setValue('NO se cambió: mínimo 8 caracteres con letras y números'); continue; }
       var salt = Utilities.getUuid().replace(/-/g, '');
       h.getRange(fila, 9, 1, 5).setValues([[salt, _asPbkdf2Hex(pw, salt, AS_ITER), AS_ITER, new Date(), 'Puesta por el supervisor']]);
+      _asAsegurarColLlave(h); h.getRange(fila, 19).setValue(String(v[i][4]) === 'supervisor' ? _asLlaveHex(pw, salt) : '');
       hubo = true;
     }
   }
@@ -151,6 +157,7 @@ function publicarUsuarios() {
     if (!v[i][0] || v[i][5] !== true) continue;
     var u = {rpe: String(v[i][0]).toUpperCase(), nom: String(v[i][1]), pue: String(v[i][2]), rol: String(v[i][4] || 'operador')};
     if (v[i][9]) { u.salt = String(v[i][8]); u.hash = String(v[i][9]); u.it = Number(v[i][10]) || AS_ITER; }
+    if (v[i][18]) u.llave = true;   // solo el booleano; la llave nunca sale del Sheet
     if (v[i][13] && v[i][14] && v[i][15]) u.pt = {p: String(v[i][13]), d: _asFechaTxt(v[i][14]), h: _asFechaTxt(v[i][15])};
     if (v[i][16] && v[i][17]) u.vac = {d: _asFechaTxt(v[i][16]), h: _asFechaTxt(v[i][17])};
     lista.push(u);
@@ -181,6 +188,50 @@ function _asPbkdf2Hex(pass, saltHex, iter) {
   var u = Utilities.computeHmacSha256Signature(salt.concat([0, 0, 0, 1]), clave), t = u.slice();
   for (var n = 1; n < iter; n++) { u = Utilities.computeHmacSha256Signature(u, clave); for (var j = 0; j < 32; j++) t[j] ^= u[j]; }
   return _asHex(t);
+}
+/* ================= LLAVE DE SUPERVISOR (v46, 3A) ================= */
+function _asAsegurarColLlave(h) {
+  if (h.getRange(1, 19).getValue() !== 'Llave') h.getRange(1, 19).setValue('Llave').setFontWeight('bold');
+}
+/* PBKDF2-SHA256 con sal = texto UTF-8 (salt + '|llave'), igual que _llaveHex del formulario */
+function _asLlaveHex(pass, saltHex) {
+  var clave = Utilities.newBlob(pass).getBytes(), salt = Utilities.newBlob(saltHex + '|llave').getBytes();
+  var u = Utilities.computeHmacSha256Signature(salt.concat([0, 0, 0, 1]), clave), t = u.slice();
+  for (var n = 1; n < AS_ITER; n++) { u = Utilities.computeHmacSha256Signature(u, clave); for (var j = 0; j < 32; j++) t[j] ^= u[j]; }
+  return _asHex(t);
+}
+function _asSha256Hex(txt) { return _asHex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(txt), Utilities.Charset.UTF_8)); }
+function _asCanon(a) {
+  return [a.accion, a.id, a.rpe, a.ts, (a.ids || []).join(','), a.lunes || '', a.obj || '', a.op || '',
+          _asSha256Hex(a.firma || ''), _asSha256Hex(JSON.stringify(a.coment || {}))].join('|');
+}
+function _asPrueba(llaveHex, a) {
+  var k = []; for (var i = 0; i < llaveHex.length; i += 2) { var b = parseInt(llaveHex.substr(i, 2), 16); k.push(b > 127 ? b - 256 : b); }
+  return _asHex(Utilities.computeHmacSha256Signature(_asCanon(a), k));   // el texto se firma como UTF-8
+}
+/* true si a.rpe es supervisor activo, tiene llave y a.prueba coincide. Si no: Bitácora + correo. usr = filas de Usuarios (opcional) */
+function _supVerificar(a, usr) {
+  var motivo = '';
+  try {
+    var v = usr || SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_USR).getDataRange().getValues(), f = null;
+    for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toUpperCase() === String(a.rpe || '').toUpperCase()) { f = v[i]; break; } }
+    var llave = f ? String(f[18] || '') : '';
+    if (!f || String(f[4]) !== 'supervisor' || f[5] !== true) motivo = 'no es supervisor activo';
+    else if (!/^[0-9a-f]{64}$/.test(llave)) motivo = 'el supervisor no tiene llave (debe restablecer y crear de nuevo su contraseña)';
+    else if (!/^[0-9a-f]{64}$/.test(String(a.prueba || '')) || _asPrueba(llave, a) !== String(a.prueba)) motivo = 'prueba inválida (posible falsificación)';
+  } catch (e) { motivo = 'error al verificar: ' + e; }
+  if (!motivo) return true;
+  _asBitacora(String(a.accion || ''), String(a.rpe || ''), motivo + ' · id ' + String(a.id || ''));
+  return false;
+}
+function _asBitacora(tipo, rpe, detalle) {
+  var ss = SpreadsheetApp.openById(AS_SHEET_ID), h = ss.getSheetByName(AS_HOJA_BIT);
+  if (!h) { h = ss.insertSheet(AS_HOJA_BIT); h.appendRow(['Fecha', 'Tipo', 'RPE', 'Detalle']); h.setFrozenRows(1); }
+  h.appendRow([new Date(), tipo, rpe, detalle]);
+  try {
+    MailApp.sendEmail({to: AS_CORREO, subject: 'Acción RECHAZADA por el servidor - ' + tipo + ' - ' + rpe,
+      body: 'Se rechazó una acción de supervisor.\n\nTipo: ' + tipo + '\nRPE: ' + rpe + '\nMotivo: ' + detalle + '\n\nRevisa la hoja Bitácora.'});
+  } catch (e) {}
 }
 function _asHex(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 
