@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-04T23:27:12.534Z",
+ "generado": "2026-12-05T00:36:15.584Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -48,6 +48,18 @@
    "nom": "Efraim Gilberto Garza Elguezabal",
    "pue": "Ayudante",
    "rol": "operador"
+  },
+  {
+   "rpe": "9MCVM",
+   "nom": "Alejandro I. Navarro Montes",
+   "pue": "Supervisor",
+   "rol": "supervisor"
+  },
+  {
+   "rpe": "9EW1G",
+   "nom": "Víctor Rendón Lira",
+   "pue": "Supervisor",
+   "rol": "supervisor"
   }
  ]
 }
