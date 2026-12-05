@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-05T00:36:15.584Z",
+ "generado": "2026-12-05T01:01:43.294Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -53,7 +53,10 @@
    "rpe": "9MCVM",
    "nom": "Alejandro I. Navarro Montes",
    "pue": "Supervisor",
-   "rol": "supervisor"
+   "rol": "supervisor",
+   "salt": "9a081cf15268a0a0e69d3d461d7daf1c",
+   "hash": "280395951f040bd62ee246184f7e4e3382f596f0e4dc650ccb431f867bc7a078",
+   "it": 20000
   },
   {
    "rpe": "9EW1G",
