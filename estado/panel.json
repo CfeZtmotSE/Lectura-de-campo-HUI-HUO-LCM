@@ -1,0 +1,135 @@
+{
+ "generado": "2026-12-05T20:06:19.256Z",
+ "usuarios": [
+  {
+   "rpe": "9B1T6",
+   "nom": "Juan Eduardo Hernández Aguilar",
+   "pue": "Operador",
+   "rol": "operador",
+   "activo": true,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9B1WX",
+   "nom": "Héctor Gutiérrez Ovalle",
+   "pue": "Ayudante",
+   "rol": "operador",
+   "activo": true,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9B1LR",
+   "nom": "Juan José Colín Ayala",
+   "pue": "Operador",
+   "rol": "operador",
+   "activo": true,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9MCTE",
+   "nom": "Alan Zuñiga Castillo",
+   "pue": "Ayudante",
+   "rol": "operador",
+   "activo": true,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9B1TP",
+   "nom": "Miguel Fraga Soto",
+   "pue": "Operador",
+   "rol": "operador",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-04",
+   "ultAsis": {
+    "fecha": "2026-12-04",
+    "turno": "Vespertino",
+    "equipo": ""
+   },
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9MCUU",
+   "nom": "Mario García Salinas",
+   "pue": "Ayudante",
+   "rol": "operador",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-04",
+   "ultAsis": {
+    "fecha": "2026-12-04",
+    "turno": "Vespertino",
+    "equipo": ""
+   },
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9B1MK",
+   "nom": "Jorge A. Tijerina Llera",
+   "pue": "Operador",
+   "rol": "operador",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-05",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9MCML",
+   "nom": "Efraim Gilberto Garza Elguezabal",
+   "pue": "Ayudante",
+   "rol": "operador",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-05",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9MCVM",
+   "nom": "Alejandro I. Navarro Montes",
+   "pue": "Supervisor",
+   "rol": "supervisor",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-04",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "9EW1G",
+   "nom": "Víctor Rendón Lira",
+   "pue": "Supervisor",
+   "rol": "supervisor",
+   "activo": true,
+   "conPass": true,
+   "fechaPass": "2026-12-04",
+   "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  }
+ ],
+ "equipos": [],
+ "bitacora": []
+}
