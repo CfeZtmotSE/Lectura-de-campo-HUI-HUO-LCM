@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v43</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v44</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v43">
+    <input type="hidden" name="_app_version" value="v44">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3035,6 +3035,9 @@ function asCargarUsuarios(){
     .catch(function(){ asPintar(); });
 }
 function _asUsuario(rpe){ for(var i = 0; i < asUsuarios.length; i++){ if(asUsuarios[i].rpe === rpe) return asUsuarios[i]; } return null; }
+/* v44: puesto temporal (ej. ayudante que cubre a un operador de vacaciones) y vacaciones, por fecha YYYY-MM-DD */
+function asPue(u, f){ var p = u && u.pt; return (p && f && f >= p.d && f <= p.h) ? p.p : (u ? u.pue : ""); }
+function asVac(u, f){ var v = u && u.vac; return !!(v && f && f >= v.d && f <= v.h); }
 function _asPorNombre(nom){ var n = _norm(nom); for(var i = 0; i < asUsuarios.length; i++){ if(_norm(asUsuarios[i].nom) === n) return asUsuarios[i]; } return null; }
 function asPassOk(u, pass){ return !!(u && u.hash && pass && _pbkdf2Hex(pass, u.salt, u.it || 20000) === u.hash); }
 
@@ -3151,7 +3154,7 @@ function asAbrir(modo, sugerido){
   document.getElementById("asPersona").innerHTML = '<option value="">— Elige tu nombre —</option>' +
     lista.map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + (crear ? "" : " (" + u.rpe + ")") + "</option>"; }).join("");
   document.getElementById("asTestigo").innerHTML = '<option value="">— Operador en turno —</option>' +
-    per.filter(function(u){ return u.pue === "Operador"; }).map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
+    per.filter(function(u){ return asPue(u, _f(new Date())) === "Operador"; }).map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
   ["asPass","asPass2","asRpeConf","asCobNombre","asCobRpe","asTestigoPass"].forEach(function(id){ document.getElementById(id).value = ""; });
   if(sugerido) document.getElementById("asPersona").value = sugerido;
   document.getElementById("asErr").textContent = (crear && !lista.length) ? "Todos ya tienen contraseña. Si alguien la olvidó, el supervisor se la restablece." :
@@ -3162,7 +3165,7 @@ function asAbrir(modo, sugerido){
 function asCerrar(){ document.getElementById("asModal").style.display = "none"; }
 function _asPuestoElegido(){
   if(asModo === "cobertura") return document.getElementById("asCobPuesto").value;
-  var u = _asUsuario(document.getElementById("asPersona").value); return u ? u.pue : "";
+  var u = _asUsuario(document.getElementById("asPersona").value); return u ? asPue(u, _f(new Date())) : "";
 }
 /* Si quien registra no es a quien le toca por rol, pregunta a quién cubre */
 function asSugerir(){
@@ -3195,7 +3198,7 @@ function asGuardar(){
     var ok = asPassOk(u, document.getElementById("asPass").value);
     document.getElementById("asGuardar").disabled = false; document.getElementById("asGuardar").textContent = "Registrar";
     if(!ok){ err.textContent = "Contraseña incorrecta. Si la olvidaste, pídele al supervisor que la cambie."; return; }
-    reg.rpe = u.rpe; reg.nom = u.nom; reg.pue = u.pue;
+    reg.rpe = u.rpe; reg.nom = u.nom; reg.pue = asPue(u, fecha);
   } else {
     var nom = document.getElementById("asCobNombre").value.trim(), rpe = document.getElementById("asCobRpe").value.trim().toUpperCase();
     var tst = _asUsuario(document.getElementById("asTestigo").value);
@@ -3289,7 +3292,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v43", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v44", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3543,7 +3546,10 @@ function cbValidar(c){
   if(!a || !b) return "Falta elegir a las personas.";
   if(_cbIni(c.D, c.tA) - Date.now() < 24 * 3600000) return "El cambio debe crearse al menos 1 día (24 horas) antes de que inicie el turno.";
   if(c.E <= c.D || c.E > _sumarDias(c.D, 7)) return "El día que se paga debe ser posterior al día del cambio y máximo 7 días después.";
-  if(a.rol !== "cobertura" && b.rol !== "cobertura" && a.pue !== b.pue) return "Los dos deben tener el mismo puesto (operador con operador, ayudante con ayudante).";
+  var vac = [[a, c.D], [b, c.D], [a, c.E], [b, c.E]].filter(function(x){ return asVac(x[0], x[1]); })[0];
+  if(vac) return vac[0].nom + " está de vacaciones el día " + vac[1] + ".";
+  if(a.rol !== "cobertura" && b.rol !== "cobertura" && (asPue(a, c.D) !== asPue(b, c.D) || asPue(a, c.E) !== asPue(b, c.E)))
+    return "Los dos deben tener el mismo puesto en esas fechas (operador con operador, ayudante con ayudante).";
   var sD = _cbSemana(c.D), sE = _cbSemana(c.E), sa = _cbSem(a.rpe, sD, act), sb = _cbSem(b.rpe, sD, act), sa2 = _cbSem(a.rpe, sE, act);
   if(sa.ped + 1 > 2) return a.nom + " ya pidió 2 cambios esa semana (máximo 2).";
   if(sb.cub + 1 > 2) return b.nom + " ya cubre 2 turnos esa semana (máximo 2).";
@@ -3614,7 +3620,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v43";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v44";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));

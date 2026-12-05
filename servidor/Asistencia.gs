@@ -20,7 +20,8 @@ var AS_HOJA = 'Asistencia', AS_HOJA_USR = 'Usuarios';
 var AS_COLS = ['Fecha', 'Turno', 'Horario', 'Hora entrada', 'Asistencia No.', 'RPE', 'Nombre', 'Puesto', 'Tipo',
                'Cubre a', 'Testigo', 'RPE testigo', 'Registrado', 'Recibido', 'Firma'];
 var AS_COLS_USR = ['RPE', 'Nombre', 'Puesto', 'Plaza', 'Rol', 'Activo', 'Restablecer', 'Contraseña nueva',
-                   'Salt', 'Hash', 'Iter', 'Actualizado', 'Nota'];
+                   'Salt', 'Hash', 'Iter', 'Actualizado', 'Nota',
+                   'Puesto temporal', 'Desde', 'Hasta', 'Vacaciones del', 'Vacaciones al'];  // v44 (N a R)
 var AS_TURNOS = {1: ['Nocturno', '23:00', '07:00'], 2: ['Matutino', '07:00', '15:00'], 3: ['Vespertino', '15:00', '23:00']};
 // Orden de la lista oficial (mismo que el formato impreso)
 var AS_FIJOS = [
@@ -131,13 +132,27 @@ function _asProcesarCambiosHoja(ss) {
 }
 
 /* ================= PUBLICAR usuarios.json ================= */
+function _asFechaTxt(x) {
+  if (!x) return '';
+  if (x instanceof Date) return Utilities.formatDate(x, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(x).trim();
+}
 function publicarUsuarios() {
-  var v = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_USR).getDataRange().getValues();
+  var hojaU = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_USR);
+  if (hojaU.getRange(1, 14).getValue() !== 'Puesto temporal') {   // v44: agrega columnas N a R la primera vez
+    hojaU.getRange(1, 14, 1, 5).setValues([AS_COLS_USR.slice(13, 18)]).setFontWeight('bold');
+    var nf = Math.max(hojaU.getMaxRows() - 1, 1);
+    hojaU.getRange(2, 14, nf, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Operador', 'Ayudante']).build());
+    hojaU.getRange(2, 15, nf, 4).setNumberFormat('yyyy-mm-dd');
+  }
+  var v = hojaU.getDataRange().getValues();
   var lista = [];
   for (var i = 1; i < v.length; i++) {
     if (!v[i][0] || v[i][5] !== true) continue;
     var u = {rpe: String(v[i][0]).toUpperCase(), nom: String(v[i][1]), pue: String(v[i][2]), rol: String(v[i][4] || 'operador')};
     if (v[i][9]) { u.salt = String(v[i][8]); u.hash = String(v[i][9]); u.it = Number(v[i][10]) || AS_ITER; }
+    if (v[i][13] && v[i][14] && v[i][15]) u.pt = {p: String(v[i][13]), d: _asFechaTxt(v[i][14]), h: _asFechaTxt(v[i][15])};
+    if (v[i][16] && v[i][17]) u.vac = {d: _asFechaTxt(v[i][16]), h: _asFechaTxt(v[i][17])};
     lista.push(u);
   }
   var json = JSON.stringify({generado: new Date().toISOString(), usuarios: lista}, null, 1);
