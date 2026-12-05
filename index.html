@@ -2867,9 +2867,23 @@ async function generarPDF(datos){
       <div style="margin-top:8px;"><a href="javascript:void(0)" onclick="document.getElementById('asEquipoForm').style.display=''" style="color:#fde68a;">Autorizar este equipo (solo supervisor)</a></div>
       <div id="asEquipoForm" style="display:none; margin-top:8px;">
         <select id="asEquipoSup" style="padding:8px; width:100%; margin-bottom:6px;"></select>
+        <input type="text" id="asEquipoNom" maxlength="40" placeholder="Nombre corto del equipo (ej. PC subestación)" autocomplete="off" style="padding:8px; width:100%; margin-bottom:6px;">
         <input type="password" id="asEquipoPass" placeholder="Contraseña del supervisor" autocomplete="off" style="padding:8px; width:100%; margin-bottom:6px;">
         <button class="as-btn" onclick="asAutorizarEquipo()">Autorizar este equipo</button>
         <div class="as-err" id="asEquipoErr"></div>
+      </div>
+    </div>
+    <div id="asEquipoReg" style="display:none; background:#1e3a5f; color:#fff; padding:10px; border-radius:6px; margin-bottom:10px;">
+      <div id="asRegTxt">Este equipo está autorizado solo en esta computadora; todavía no está registrado en el servidor.</div>
+      <div id="asRegCtl">
+        <div style="margin-top:8px;"><a href="javascript:void(0)" onclick="document.getElementById('asRegForm').style.display=''" style="color:#fde68a;">Registrar este equipo en el servidor (solo supervisor)</a></div>
+        <div id="asRegForm" style="display:none; margin-top:8px;">
+          <select id="asRegSup" style="padding:8px; width:100%; margin-bottom:6px;"></select>
+          <input type="text" id="asRegNom" maxlength="40" placeholder="Nombre corto del equipo (ej. PC subestación)" autocomplete="off" style="padding:8px; width:100%; margin-bottom:6px;">
+          <input type="password" id="asRegPass" placeholder="Contraseña del supervisor" autocomplete="off" style="padding:8px; width:100%; margin-bottom:6px;">
+          <button class="as-btn" id="asRegBtn" onclick="asRegistrarEquipo()">Registrar este equipo en el servidor</button>
+          <div class="as-err" id="asRegErr"></div>
+        </div>
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -3044,11 +3058,21 @@ function asEsperados(fecha, t){
 function asNumDia(ciclo, idx){ var c = ciclo.charAt(idx), n = 1; while(n < 20 && ciclo.charAt((idx - n + 20) % 20) === c) n++; return n; }
 
 /* ---------- usuarios ---------- */
+/* v46 (3C): ids de equipos activos publicados en usuarios.json. Vacía = modo transición (vale la autorización local). */
+var asEquiposPub = [], CARGAS = {usr: 0, cb: 0, lis: 0, pan: 0};
 function asCargarUsuarios(){
-  try{ var c = localStorage.getItem(AS_CLAVE_USR); if(c) asUsuarios = JSON.parse(c).usuarios || []; }catch(e){} _asAplicarNuevas();
+  try{ var c = localStorage.getItem(AS_CLAVE_USR); if(c){ var cj = JSON.parse(c); asUsuarios = cj.usuarios || []; asEquiposPub = cj.equipos || []; } }catch(e){} _asAplicarNuevas();
   fetch(AS_URL_USUARIOS, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(j){ asUsuarios = j.usuarios || []; _asAplicarNuevas(); try{ localStorage.setItem(AS_CLAVE_USR, JSON.stringify(j)); }catch(e){} asPintar(); })
+    .then(function(j){ asUsuarios = j.usuarios || []; asEquiposPub = j.equipos || []; CARGAS.usr = Date.now(); _asAplicarNuevas(); try{ localStorage.setItem(AS_CLAVE_USR, JSON.stringify(j)); }catch(e){} asPintar(); if(typeof supPanelPintar === "function") supPanelPintar(); })
     .catch(function(){ asPintar(); });
+}
+/* Al abrir Asistencia, Cambios o Supervisor: recarga los JSON si la última carga tiene más de 5 minutos (sin recargar la página) */
+function asRecargarSiViejo(){
+  var n = Date.now(), L = 5 * 60 * 1000;
+  if(n - CARGAS.usr > L) asCargarUsuarios();
+  if(n - CARGAS.cb > L && typeof cbCargar === "function") cbCargar();
+  if(n - CARGAS.lis > L && typeof lisCargar === "function") lisCargar();
+  if(n - CARGAS.pan > L && typeof panCargar === "function") panCargar();
 }
 function _asUsuario(rpe){ for(var i = 0; i < asUsuarios.length; i++){ if(asUsuarios[i].rpe === rpe) return asUsuarios[i]; } return null; }
 /* v44: puesto temporal (ej. ayudante que cubre a un operador de vacaciones) y vacaciones, por fecha YYYY-MM-DD */
@@ -3066,6 +3090,7 @@ function asPestana(cual){
   document.getElementById("tbSup").classList.toggle("on", cual === "sup");
   document.getElementById("tbAsis").classList.toggle("on", cual === "asis");
   document.getElementById("tbCamb").classList.toggle("on", cual === "camb");
+  if(cual === "asis" || cual === "camb" || cual === "sup") asRecargarSiViejo();
   if(cual === "asis") asPintar();
   if(cual === "camb" && typeof cbAbrirPestana === "function") cbAbrirPestana();
   if(cual !== "sup" && typeof supSalir === "function") supSalir();
@@ -3077,27 +3102,87 @@ function asDiaEntradas(datos, fecha){ return (datos.dias[fecha] && datos.dias[fe
 /* ---------- equipo autorizado (solo aquí se registra asistencia) ---------- */
 var AS_CLAVE_EQUIPO = "equipoAsistenciaHUI_v1";
 function asEquipo(){ try{ var t = localStorage.getItem(AS_CLAVE_EQUIPO); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+/* ¿Vale este equipo? Lista publicada vacía (o sin cargar) = transición: vale la autorización local.
+   Con lista: debe estar en ella, o haberse registrado hace menos de 30 min (aún no se publica). */
+function asEquipoOk(){
+  var e = asEquipo(); if(!e) return false;
+  var L = asEquiposPub || []; if(!L.length) return true;
+  if(L.indexOf(e.id) >= 0) return true;
+  return !!(e.regTs && Date.now() - Date.parse(e.regTs) < 30 * 60 * 1000);
+}
+/* Envía una acción de administrador / registro de equipo (ADMIN_HUI, marcador ADM64) */
+function asEnviarAdm(acc, cbOk, cbErr){
+  if(modoPrueba){ cbErr("Modo prueba activo: no se envía nada al servidor."); return; }
+  var fd = new FormData();
+  fd.append("access_key", WEB3FORMS_KEY);
+  fd.append("subject", "ADMIN_HUI - " + (acc.accion === "admin" ? acc.op + " - " + acc.obj : "registrarEquipo - " + acc.id));
+  fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
+  fd.append("datos", "ADM64[" + _b64utf8(JSON.stringify(acc)) + "]FIN");
+  fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
+    .then(cbOk)
+    .catch(function(){ cbErr("No se pudo enviar (¿hay internet?). Intenta de nuevo."); });
+}
+/* Supervisor + contraseña + nombre → acción registrarEquipo firmada con la llave. Devuelve la acción o null (con error en el elemento) */
+function _asArmarRegistro(rpe, pass, nombre, id, err){
+  var u = _asUsuario(rpe);
+  if(!u || u.rol !== "supervisor"){ err.textContent = "Elige al supervisor."; return null; }
+  if(!asPassOk(u, pass)){ err.textContent = "Contraseña incorrecta."; return null; }
+  if(!u.llave){ err.textContent = "Tu usuario aún no tiene llave: vuelve a crear tu contraseña en la pestaña Supervisor (ver aviso ahí)."; return null; }
+  nombre = String(nombre || "").trim();
+  if(nombre.length < 3){ err.textContent = "Escribe un nombre corto para el equipo (ej. PC subestación)."; return null; }
+  var acc = {accion: "registrarEquipo", id: id, rpe: u.rpe, ts: new Date().toISOString(), obj: nombre.slice(0, 40)};
+  acc.prueba = supPrueba(acc, _llaveHex(pass, u.salt));
+  return acc;
+}
 function asAutorizarEquipo(){
-  var u = _asUsuario(document.getElementById("asEquipoSup").value), err = document.getElementById("asEquipoErr");
-  if(!u || u.rol !== "supervisor"){ err.textContent = "Elige al supervisor."; return; }
-  if(!asPassOk(u, document.getElementById("asEquipoPass").value)){ err.textContent = "Contraseña incorrecta."; return; }
+  var err = document.getElementById("asEquipoErr"); err.textContent = "";
   var b = new Uint8Array(6); crypto.getRandomValues(b); var id = "";
   for(var i = 0; i < 6; i++) id += ("0" + b[i].toString(16)).slice(-2);
-  try{ localStorage.setItem(AS_CLAVE_EQUIPO, JSON.stringify({id: id, por: u.rpe, ts: new Date().toISOString()})); }catch(e){ err.textContent = "No se pudo guardar en este navegador."; return; }
-  document.getElementById("asEquipoPass").value = "";
-  alert("✔ Equipo autorizado para registrar asistencia (" + u.nom + ").");
-  asPintar();
+  var acc = _asArmarRegistro(document.getElementById("asEquipoSup").value, document.getElementById("asEquipoPass").value, document.getElementById("asEquipoNom").value, id, err);
+  if(!acc) return;
+  var u = _asUsuario(acc.rpe);
+  asEnviarAdm(acc, function(){
+    try{ localStorage.setItem(AS_CLAVE_EQUIPO, JSON.stringify({id: id, por: u.rpe, ts: acc.ts, nombre: acc.obj, regTs: acc.ts})); }catch(e){ err.textContent = "No se pudo guardar en este navegador."; return; }
+    document.getElementById("asEquipoPass").value = "";
+    alert("✔ Equipo autorizado para registrar asistencia (" + u.nom + "). Queda registrado en el servidor en unos minutos.");
+    asPintar();
+  }, function(m){ err.textContent = m; });
+}
+/* Registra en el servidor el equipo YA autorizado (mismo id; no se quita la autorización local) */
+function asRegistrarEquipo(){
+  var e = asEquipo(), err = document.getElementById("asRegErr"); err.textContent = "";
+  if(!e){ err.textContent = "Este equipo no está autorizado."; return; }
+  var acc = _asArmarRegistro(document.getElementById("asRegSup").value, document.getElementById("asRegPass").value, document.getElementById("asRegNom").value, e.id, err);
+  if(!acc) return;
+  document.getElementById("asRegBtn").disabled = true;
+  asEnviarAdm(acc, function(){
+    document.getElementById("asRegBtn").disabled = false;
+    e.regTs = acc.ts; e.nombre = acc.obj;
+    try{ localStorage.setItem(AS_CLAVE_EQUIPO, JSON.stringify(e)); }catch(x){}
+    document.getElementById("asRegPass").value = "";
+    alert("✔ Equipo registrado en el servidor (" + acc.obj + "). Aparece publicado en unos minutos; mientras tanto sigue funcionando igual.");
+    asPintar();
+  }, function(m){ document.getElementById("asRegBtn").disabled = false; err.textContent = m; });
+}
+function _asLlenarSup(selId){
+  var sel = document.getElementById(selId), prev = sel.value;
+  sel.innerHTML = '<option value="">— Supervisor —</option>' + asUsuarios.filter(function(u){ return u.rol === "supervisor" && u.hash; })
+    .map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
+  sel.value = prev;
 }
 function asPintarEquipo(){
-  var ok = !!asEquipo();
+  var ok = asEquipoOk(), e = asEquipo();
   document.getElementById("asEquipoAviso").style.display = ok ? "none" : "";
   [].forEach.call(document.querySelectorAll(".as-solo-equipo"), function(b){ b.style.display = ok ? "" : "none"; });
-  if(!ok){
-    var sel = document.getElementById("asEquipoSup"), prev = sel.value;
-    sel.innerHTML = '<option value="">— Supervisor —</option>' + asUsuarios.filter(function(u){ return u.rol === "supervisor" && u.hash; })
-      .map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
-    sel.value = prev;
-  }
+  if(!ok) _asLlenarSup("asEquipoSup");
+  var enLista = !!(e && (asEquiposPub || []).indexOf(e.id) >= 0);
+  var reciente = !!(e && e.regTs && Date.now() - Date.parse(e.regTs) < 30 * 60 * 1000);
+  document.getElementById("asEquipoReg").style.display = (e && !enLista) ? "" : "none";
+  document.getElementById("asRegCtl").style.display = reciente ? "none" : "";
+  document.getElementById("asRegTxt").textContent = reciente ? "✔ Registro enviado al servidor; aparecerá publicado en unos minutos."
+    : "Este equipo está autorizado solo en esta computadora; todavía no está registrado en el servidor.";
+  if(e && !enLista && !reciente) _asLlenarSup("asRegSup");
 }
 function asPintar(){
   asPintarEquipo();
@@ -3166,14 +3251,14 @@ function asAbrir(modo, sugerido){
     return '<option value="' + t + '">' + AS_TURNOS[t].n + " (" + AS_TURNOS[t].h + ")" + (t === act.t ? " — actual" : "") + "</option>";
   }).join("");
   var per = asUsuarios.filter(function(u){ return u.rol !== "supervisor" && u.hash; });
-  var lista = crear ? asUsuarios.filter(function(u){ return u.rol !== "supervisor" && !u.hash; }) : per;
+  var lista = crear ? asUsuarios.filter(function(u){ return u.rol !== "supervisor"; }) : per;
   document.getElementById("asPersona").innerHTML = '<option value="">— Elige tu nombre —</option>' +
-    lista.map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + (crear ? "" : " (" + u.rpe + ")") + "</option>"; }).join("");
+    lista.map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + (crear ? (u.hash ? " — ya tiene contraseña" : "") : " (" + u.rpe + ")") + "</option>"; }).join("");
   document.getElementById("asTestigo").innerHTML = '<option value="">— Operador en turno —</option>' +
     per.filter(function(u){ return asPue(u, _f(new Date())) === "Operador"; }).map(function(u){ return '<option value="' + u.rpe + '">' + u.nom + "</option>"; }).join("");
   ["asPass","asPass2","asRpeConf","asCobNombre","asCobRpe","asTestigoPass"].forEach(function(id){ document.getElementById(id).value = ""; });
   if(sugerido) document.getElementById("asPersona").value = sugerido;
-  document.getElementById("asErr").textContent = (crear && !lista.length) ? "Todos ya tienen contraseña. Si alguien la olvidó, el supervisor se la restablece." :
+  document.getElementById("asErr").textContent = (crear && !lista.length) ? "No se ha cargado la lista de usuarios. Conecta la computadora a internet y vuelve a abrir esta pestaña." :
     (crear || per.length) ? "" : "⚠ No se ha cargado la lista de usuarios. Conecta la computadora a internet y vuelve a abrir esta pestaña.";
   asLimpiarFirma(); asSugerir();
   document.getElementById("asModal").style.display = "block";
@@ -3204,7 +3289,7 @@ function asFechaDeTurno(t, act){
 function asGuardar(){
   var err = document.getElementById("asErr"); err.textContent = "";
   if(asModo === "crear") return asCrearPass();
-  if(!asEquipo()){ err.textContent = "Este equipo no está autorizado para registrar asistencia."; return; }
+  if(!asEquipoOk()){ err.textContent = "Este equipo no está autorizado para registrar asistencia."; return; }
   var t = +document.getElementById("asTurno").value, fecha = asFechaDeTurno(t, asTurnoActual());
   var reg = {t: t, hr: _hhmm(new Date()), ts: new Date().toISOString(), tipo: "Normal", cubre: "", test: "", testRpe: ""};
   if(asModo === "usuario"){
@@ -3252,6 +3337,7 @@ function asCrearPass(){
   var err = document.getElementById("asErr"), u = _asUsuario(document.getElementById("asPersona").value);
   var p1 = document.getElementById("asPass").value, p2 = document.getElementById("asPass2").value;
   if(!u){ err.textContent = "Elige tu nombre."; return; }
+  if(u.hash){ err.textContent = "Ya tienes contraseña. Si la acabas de crear en otro equipo, espera unos minutos y recarga la página."; return; }
   if(document.getElementById("asRpeConf").value.trim().toUpperCase() !== u.rpe){ err.textContent = "El RPE no coincide con el nombre elegido."; return; }
   if(p1.length < 8 || !/[a-zA-Z]/.test(p1) || !/[0-9]/.test(p1)){ err.textContent = "La contraseña debe tener mínimo 8 caracteres, con letras y números."; return; }
   if(p1 !== p2){ err.textContent = "Las dos contraseñas no son iguales."; return; }
@@ -3497,7 +3583,7 @@ function cbLimpiarAcc(){
 function cbCargar(){
   _cbLeer(); cbLimpiarAcc();
   fetch(CB_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(j){ cbPub = {generado: j.generado || "", cambios: j.cambios || []}; cbLimpiarAcc(); _cbGuardar(); cbRefrescar(); })
+    .then(function(j){ cbPub = {generado: j.generado || "", cambios: j.cambios || []}; CARGAS.cb = Date.now(); cbLimpiarAcc(); _cbGuardar(); cbRefrescar(); })
     .catch(function(){ cbRefrescar(); });
 }
 function cbRefrescar(){ if(document.body.classList.contains("tab-camb")) cbPintarLista(); if(document.body.classList.contains("tab-sup") && typeof supPintar === "function") supPintar(); }
@@ -3767,6 +3853,14 @@ setTimeout(cbEnviarPendientes, 5000);
     <div id="supListas"></div>
     <div id="supSemana" style="display:none; margin-top:12px;"></div>
     <div id="supListasGen" class="as-nota" style="margin-top:6px;"></div>
+    <h3 style="margin:22px 0 4px;">👥 Usuarios</h3>
+    <div class="as-nota">Restablecer contraseña, activar o desactivar usuarios y quitar equipos. Cada acción pide tu contraseña y el servidor la aplica en unos minutos (procesa cada 10 min).</div>
+    <div id="supUsuarios"></div>
+    <h4 style="margin:16px 0 2px;">💻 Equipos registrados</h4>
+    <div id="supEquipos"></div>
+    <h4 style="margin:16px 0 2px;">🚫 Últimos rechazos del servidor</h4>
+    <div id="supBitacora"></div>
+    <div id="panGen" class="as-nota" style="margin-top:6px;"></div>
   </div></div>
 </section>
 
@@ -3801,7 +3895,7 @@ var supUser = null, supSel = {}, supModo = "", supFirmado = false;
 function supUsuarios(){ return asUsuarios.filter(function(u){ return u.rol === "supervisor"; }); }
 function _supErr(t){ document.getElementById("supErr").textContent = t || ""; }
 function supAbrirPestana(){
-  supUser = null; _supErr(""); supPintarLogin(); cbCargar(); cbEnviarPendientes(); lisCargar(); lisEnviarPendientes();
+  supUser = null; _supErr(""); supPintarLogin(); cbEnviarPendientes(); lisEnviarPendientes();   // los JSON se recargan en asPestana si tienen más de 5 min
 }
 function supSalir(forzar){
   supUser = null; supSel = {}; supLunes = "";
@@ -3841,6 +3935,7 @@ function supCrearPass(){
   var u = _asUsuario(document.getElementById("supNombre").value);
   var p1 = document.getElementById("supPass1").value, p2 = document.getElementById("supPass2").value;
   if(!u || u.rol !== "supervisor"){ _supErr("Elige tu nombre."); return; }
+  if(u.hash){ _supErr("Ya tienes contraseña. Si la acabas de crear en otro equipo, espera unos minutos y recarga la página."); return; }
   if(document.getElementById("supRpe").value.trim().toUpperCase() !== u.rpe){ _supErr("El RPE no coincide con el nombre elegido."); return; }
   if(p1.length < 8 || !/[a-zA-Z]/.test(p1) || !/[0-9]/.test(p1)){ _supErr("La contraseña debe tener mínimo 8 caracteres, con letras y números."); return; }
   if(p1 !== p2){ _supErr("Las dos contraseñas no son iguales."); return; }
@@ -3897,7 +3992,7 @@ function supPintar(){
       '<br><a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="supDetalle(\'' + c.id + '\')">Ver detalle</a>' +
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
   }).join("") : '<p class="as-nota">No hay cambios pendientes de tu firma.</p>';
-  supListasPintar();
+  supListasPintar(); supPanelPintar();
   document.getElementById("supGenerado").textContent = cbPub.generado ? "Lista publicada: " + cbPub.generado : "Aún no se ha cargado la lista publicada.";
   supEstadoEnvio();
 }
@@ -3961,6 +4056,7 @@ function supConfirmar(){
   if(!asPassOk(supUser, pw)){ err.textContent = "Contraseña incorrecta."; return; }
   if(!supUser.llave){ err.textContent = "Tu usuario aún no tiene llave: vuelve a crear tu contraseña (ver aviso en la pantalla principal)."; return; }
   if(supModo === "lista"){ supConfirmarLista(pw, err); return; }
+  if(supModo === "admin"){ supConfirmarAdmin(pw, err); return; }
   var ids = supIdsModo(supModo); if(!ids.length){ err.textContent = "Ya no hay cambios pendientes marcados."; return; }
   var acc = {accion: supModo, id: _cbNuevoId(), ids: ids, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), env: false};
   if(supModo === "autorizar"){
@@ -3989,7 +4085,7 @@ _lisLeer();
 function lisCargar(){
   _lisLeer();
   fetch(LIS_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; lisLimpiar(); supListasPintar(); })
+    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); })
     .catch(function(){ supListasPintar(); });
 }
 /* se descartan las firmas que el servidor ya publicó (o la semana ya se envió) */
@@ -4075,6 +4171,70 @@ function supConfirmarLista(pw, err){
   if(!_lisGuardar()){ lisAcc = previo; err.textContent = "No se pudo guardar en esta computadora (memoria llena o bloqueada)."; return; }
   supCerrar(); supListasPintar(); supSemAbrir(supLunes); lisEnviarPendientes(); supEstadoEnvio();
   alert("✔ Firma de la lista enviada. El PDF llega al correo cuando firman los dos supervisores (el servidor procesa hasta en 10 minutos).");
+}
+/* ---------- 👥 Usuarios (3C) ----------
+   Lee estado/panel.json (jsDelivr). Escribe con Web3Forms: asunto ADMIN_HUI, marcador ADM64[...]FIN, acción admin
+   (op = restablecer | desactivar | activar | quitarEquipo; obj = rpe o id de equipo) con prueba de supervisor. */
+var PAN_URL = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/panel.json";
+var panPub = {generado: "", usuarios: [], equipos: [], bitacora: []}, supAdm = null;
+function _panEsc(t){ return String(t === undefined || t === null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function panCargar(){
+  fetch(PAN_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ panPub = {generado: j.generado || "", usuarios: j.usuarios || [], equipos: j.equipos || [], bitacora: j.bitacora || []}; CARGAS.pan = Date.now(); supPanelPintar(); })
+    .catch(function(){ supPanelPintar(); });
+}
+function supPanelPintar(){
+  var el = document.getElementById("supUsuarios"); if(!el || !supUser) return;
+  var yo = supUser.rpe, local = asEquipo();
+  el.innerHTML = panPub.usuarios.length ? panPub.usuarios.map(function(u){
+    var ua = u.ultAsis ? u.ultAsis.fecha + " · " + _panEsc(u.ultAsis.turno) + (u.ultAsis.equipo ? " · " + _panEsc(u.ultAsis.equipo) : "") : "—";
+    var bt = "";
+    if(u.conPass) bt += '<button class="as-btn sec" style="padding:5px 10px;" onclick="supAdmAbrir(\'restablecer\',\'' + _panEsc(u.rpe) + '\')">Restablecer contraseña</button> ';
+    if(u.rpe !== yo) bt += '<button class="as-btn sec" style="padding:5px 10px;" onclick="supAdmAbrir(\'' + (u.activo ? "desactivar" : "activar") + '\',\'' + _panEsc(u.rpe) + '\')">' + (u.activo ? "Desactivar" : "Activar") + "</button>";
+    return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(u.nom) + "</b> (" + _panEsc(u.rpe) + ") · " + _panEsc(u.rol === "supervisor" ? "Supervisor" : u.pue) +
+      (u.activo ? "" : ' <span class="as-falta">INACTIVO</span>') +
+      "<br>Contraseña: " + (u.conPass ? "creada" + (u.fechaPass ? " (" + _panEsc(u.fechaPass) + ")" : "") : '<span class="as-info">sin contraseña</span>') +
+      "<br>Última asistencia: " + ua + "<br>Cambios este mes: " + (u.cambiosMes || 0) + " · Rechazados: " + (u.rechazos || 0) +
+      (bt ? "<br>" + bt : "") + "</div></div>";
+  }).join("") : '<p class="as-nota">Aún no se ha cargado el panel (revisa la conexión).</p>';
+  var eq = document.getElementById("supEquipos");
+  eq.innerHTML = panPub.equipos.length ? panPub.equipos.map(function(q){
+    return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(q.nombre) + "</b>" + (local && local.id === q.id ? " (este equipo)" : "") +
+      (q.activo ? "" : ' <span class="as-falta">QUITADO</span>') + "<br>Autorizó " + _panEsc(q.por) + " · " + _panEsc(String(q.fecha).slice(0, 10)) +
+      (q.activo ? '<br><button class="as-btn sec" style="padding:5px 10px;" onclick="supAdmAbrir(\'quitarEquipo\',\'' + _panEsc(q.id) + '\')">Quitar autorización</button>' : "") + "</div></div>";
+  }).join("") : '<p class="as-nota">Ningún equipo registrado en el servidor todavía: se acepta asistencia de cualquier equipo ya autorizado (modo transición). En cuanto registres el primero, solo valdrán los registrados.</p>';
+  document.getElementById("supBitacora").innerHTML = panPub.bitacora.length ? panPub.bitacora.map(function(b){
+    return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(b.tipo) + "</b> " + (b.rpe ? "(" + _panEsc(b.rpe) + ") " : "") + '<span class="as-nota">' + _panEsc(b.fecha) + "</span><br>" + _panEsc(b.detalle) + "</div></div>";
+  }).join("") : '<p class="as-nota">Sin rechazos recientes.</p>';
+  document.getElementById("panGen").textContent = panPub.generado ? "Panel publicado: " + panPub.generado : "";
+}
+function supAdmAbrir(op, obj){
+  if(!supUser) return;
+  if(!supUser.llave){ alert("Tu usuario aún no tiene llave: vuelve a crear tu contraseña (ver aviso en la pantalla principal)."); return; }
+  var txt = "";
+  if(op === "quitarEquipo"){ var q = panPub.equipos.filter(function(x){ return x.id === obj; })[0]; txt = "Quitar la autorización del equipo «" + (q ? q.nombre : obj) + "». Dejará de poder registrar asistencia."; }
+  else {
+    var u = panPub.usuarios.filter(function(x){ return x.rpe === obj; })[0], n = u ? u.nom : obj;
+    txt = op === "restablecer" ? "Restablecer la contraseña de " + n + ". Tendrá que crear una nueva en la PC (y si es supervisor, volver a crear su llave)."
+      : op === "desactivar" ? "Desactivar a " + n + ". Dejará de aparecer en las listas de usuarios." : "Activar a " + n + ".";
+  }
+  supAdm = {op: op, obj: obj}; supModo = "admin";
+  document.getElementById("supTitulo").textContent = "Confirmar acción";
+  document.getElementById("supResumen").textContent = txt;
+  document.getElementById("supBloqueFirma").style.display = "none"; document.getElementById("supBloqueMotivo").style.display = "none";
+  document.getElementById("supLblPass").textContent = "Contraseña de " + supUser.nom;
+  document.getElementById("supPassModal").value = ""; document.getElementById("supModalErr").textContent = "";
+  document.getElementById("supModal").style.display = "block";
+}
+function supConfirmarAdmin(pw, err){
+  var a = supAdm; if(!a){ supCerrar(); return; }
+  var acc = {accion: "admin", id: _cbNuevoId(), op: a.op, obj: a.obj, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString()};
+  acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
+  document.getElementById("supOk").disabled = true;
+  asEnviarAdm(acc, function(){
+    document.getElementById("supOk").disabled = false; supAdm = null; supCerrar();
+    alert("✔ Acción enviada. El servidor la aplica en unos minutos (hasta 10) y el panel se actualiza solo.");
+  }, function(m){ document.getElementById("supOk").disabled = false; err.textContent = m; });
 }
 window.addEventListener("online", lisEnviarPendientes);
 setInterval(lisEnviarPendientes, 15 * 60 * 1000);

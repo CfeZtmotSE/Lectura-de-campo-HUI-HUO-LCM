@@ -18,13 +18,16 @@ var AS_ITER = 20000;
 var AS_CORREO = 'alejandro.navarrom@cfe.mx,zorii.navarro@gmail.com';
 var AS_HOJA = 'Asistencia', AS_HOJA_USR = 'Usuarios';
 var AS_COLS = ['Fecha', 'Turno', 'Horario', 'Hora entrada', 'Asistencia No.', 'RPE', 'Nombre', 'Puesto', 'Tipo',
-               'Cubre a', 'Testigo', 'RPE testigo', 'Registrado', 'Recibido', 'Firma'];
+               'Cubre a', 'Testigo', 'RPE testigo', 'Registrado', 'Recibido', 'Firma',
+               'Equipo'];   // v46 (3C, col. P): id del equipo que mandó el día
 var AS_COLS_USR = ['RPE', 'Nombre', 'Puesto', 'Plaza', 'Rol', 'Activo', 'Restablecer', 'Contraseña nueva',
                    'Salt', 'Hash', 'Iter', 'Actualizado', 'Nota',
                    'Puesto temporal', 'Desde', 'Hasta', 'Vacaciones del', 'Vacaciones al',  // v44 (N a R)
                    'Llave'];  // v46 (S): llave de supervisor, NUNCA se publica
 var AS_HOJA_BIT = 'Bitácora';
 var AS_HOJA_LIS = 'Listas', AS_RUTA_LISTAS = 'estado/listas.json', AS_CARPETA_LISTAS = 'LISTAS DE ASISTENCIA';   // v46 (3B)
+var AS_HOJA_EQ = 'Equipos', AS_RUTA_PANEL = 'estado/panel.json';   // v46 (3C)
+var AS_COLS_EQ = ['Id', 'Nombre', 'Autorizó', 'Fecha', 'Activo'];
 var AS_COLS_LIS = ['Lunes', 'Rol', 'Nombre', 'RPE', 'Firma', 'Fecha', 'Comentarios', 'Enviada'];
 var AS_TURNOS = {1: ['Nocturno', '23:00', '07:00'], 2: ['Matutino', '07:00', '15:00'], 3: ['Vespertino', '15:00', '23:00']};
 // Orden de la lista oficial (mismo que el formato impreso)
@@ -58,8 +61,11 @@ function instalarAsistencia() {
   ScriptApp.newTrigger('revisarAsistenciaDiaria').timeBased().everyDays(1).atHour(9).create();
   ScriptApp.newTrigger('correoSemanalAsistencia').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).nearMinute(30).create();
   _lisHoja(ss);   // 3B: hoja "Listas"
+  _eqHoja(ss);    // 3C: hoja "Equipos"
+  _asAsegurarColEquipo(h);
   publicarUsuarios();
   try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); }
+  try { publicarPanel(); } catch (e) { Logger.log('publicarPanel: ' + e); }
   Logger.log('Asistencia instalada: pestañas, 3 activadores y usuarios.json publicado.');
 }
 
@@ -67,30 +73,53 @@ function instalarAsistencia() {
 function procesarAsistencia() {
   var ss = SpreadsheetApp.openById(AS_SHEET_ID);
   var etiqueta = GmailApp.getUserLabelByName('ASISTENCIA_OK') || GmailApp.createLabel('ASISTENCIA_OK');
-  var cambioUsuarios = false, listas = [], hayAsis = false;
-  GmailApp.search('subject:(ASISTENCIA_HUI OR USUARIO_HUI OR LISTA_HUI) -label:ASISTENCIA_OK newer_than:30d', 0, 50).forEach(function (hilo) {
+  var cambioUsuarios = false, listas = [], asis = [], adm = [];
+  GmailApp.search('subject:(ASISTENCIA_HUI OR USUARIO_HUI OR LISTA_HUI OR ADMIN_HUI) -label:ASISTENCIA_OK newer_than:30d', 0, 50).forEach(function (hilo) {
     hilo.getMessages().forEach(function (m) {
       var cuerpo = m.getPlainBody().replace(/\s+/g, '');
-      var a = cuerpo.match(/ASIS64\[([A-Za-z0-9+\/=]+)\]FIN/), u = cuerpo.match(/USR64\[([A-Za-z0-9+\/=]+)\]FIN/), l = cuerpo.match(/LIST64\[([A-Za-z0-9+\/=]+)\]FIN/);
+      var a = cuerpo.match(/ASIS64\[([A-Za-z0-9+\/=]+)\]FIN/), u = cuerpo.match(/USR64\[([A-Za-z0-9+\/=]+)\]FIN/), l = cuerpo.match(/LIST64\[([A-Za-z0-9+\/=]+)\]FIN/), d = cuerpo.match(/ADM64\[([A-Za-z0-9+\/=]+)\]FIN/);
       try {
-        if (a) { _asGuardarDia(ss, JSON.parse(_asDecodificar(a[1]))); hayAsis = true; }
+        if (a) asis.push(JSON.parse(_asDecodificar(a[1])));
         if (l) listas.push(JSON.parse(_asDecodificar(l[1])));
+        if (d) adm.push(JSON.parse(_asDecodificar(d[1])));
         if (u) cambioUsuarios = _asGuardarHuella(ss, JSON.parse(_asDecodificar(u[1]))) || cambioUsuarios;
       } catch (e) { Logger.log('No se pudo leer ' + m.getSubject() + ': ' + e); }
     });
     hilo.addLabel(etiqueta).markRead().moveToArchive();
   });
+  // 3C: primero equipos/administración (un equipo recién registrado debe valer para la asistencia del mismo correo)
+  var cambioAdm = false, hayAsis = false;
+  try { cambioAdm = _admProcesar(ss, adm); } catch (e) { Logger.log('_admProcesar: ' + e); }
+  asis.forEach(function (p) {
+    try { if (_asGuardarDia(ss, p)) hayAsis = true; } catch (e) { Logger.log('No se pudo guardar asistencia: ' + e); }
+  });
   var cambioListas = false;
   try { cambioListas = _lisProcesar(ss, listas); } catch (e) { Logger.log('_lisProcesar: ' + e); }   // 3B: firmas de la lista semanal
   try { procesarCambios(); } catch (e) { Logger.log('procesarCambios: ' + e); } // Cambios.gs (Fase 2B)
   if (hayAsis || cambioListas) { try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); } }
-  if (_asProcesarCambiosHoja(ss) || cambioUsuarios) publicarUsuarios();
+  _asProcesarCambiosHoja(ss);
+  // v46: _asPublicarJson no hace commit si no hubo cambios, así que se puede llamar siempre (también recoge ediciones manuales del Sheet)
+  try { publicarUsuarios(); } catch (e) { Logger.log('publicarUsuarios: ' + e); }
+  try { publicarPanel(); } catch (e) { Logger.log('publicarPanel: ' + e); }
 }
 function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString('UTF-8'); }
 
 /* Un día completo reemplaza lo que hubiera de ese día (si se reenvía, no se duplica) */
 function _asGuardarDia(ss, p) {
-  var h = ss.getSheetByName(AS_HOJA), datos = h.getDataRange().getValues();
+  // 3C: validación de equipo. Con la hoja Equipos vacía (transición) se acepta cualquiera y solo se avisa en Bitácora.
+  var eq = _eqActivos(ss), idEq = String(p.equipo || '').toLowerCase().trim();
+  var resumen = (p.entradas || []).map(function (e) { return e.rpe + '/t' + e.t + '/' + e.hr; }).join(', ');
+  if (eq.length) {
+    if (!idEq || eq.indexOf(idEq) < 0) {
+      _asBitacora('Asistencia NO guardada (equipo no autorizado)', '', 'Día ' + p.fecha + ' · equipo ' + (idEq || '(ninguno)') + ' · ' + resumen);
+      return false;
+    }
+  } else {
+    _asBitacora('Aviso: equipo sin registrar', '', 'Día ' + p.fecha + ' · equipo ' + (idEq || '(ninguno)') + ' · ' + resumen, true);
+  }
+  var h = ss.getSheetByName(AS_HOJA);
+  _asAsegurarColEquipo(h);
+  var datos = h.getDataRange().getValues();
   // v43: se reemplaza SOLO la firma de la misma persona en el mismo turno (no el día completo),
   // así un envío de otro equipo no borra lo que mandó la PC de la subestación.
   var T = {1: 'Nocturno', 2: 'Matutino', 3: 'Vespertino'}, claves = {};
@@ -103,9 +132,14 @@ function _asGuardarDia(ss, p) {
   var filas = (p.entradas || []).map(function (e) {
     var t = AS_TURNOS[e.t] || ['?', '', ''];
     return [p.fecha, t[0], t[1] + ' a ' + t[2], e.hr, e.asisNo || '', e.rpe, e.nom, e.pue, e.tipo, e.cubre || '', e.test || '',
-            e.testRpe || '', e.ts, ahora, e.fir || ''];
+            e.testRpe || '', e.ts, ahora, e.fir || '', idEq];
   });
   if (filas.length) h.getRange(h.getLastRow() + 1, 1, filas.length, AS_COLS.length).setValues(filas);
+  return true;
+}
+function _asAsegurarColEquipo(h) {
+  if (h.getMaxColumns() < 16) h.insertColumnAfter(h.getMaxColumns());
+  if (h.getRange(1, 16).getValue() !== 'Equipo') h.getRange(1, 16).setValue('Equipo').setFontWeight('bold');
 }
 
 /* Contraseña creada por el operador en la PC: solo se acepta si ese RPE todavía no tiene */
@@ -170,23 +204,9 @@ function publicarUsuarios() {
     if (v[i][16] && v[i][17]) u.vac = {d: _asFechaTxt(v[i][16]), h: _asFechaTxt(v[i][17])};
     lista.push(u);
   }
-  var json = JSON.stringify({generado: new Date().toISOString(), usuarios: lista}, null, 1);
-  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-  if (!token) throw new Error('Falta GITHUB_TOKEN en Propiedades del script.');
-  var url = 'https://api.github.com/repos/' + AS_REPO + '/contents/' + AS_RUTA_USUARIOS;
-  var cab = {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'};
-  var r = UrlFetchApp.fetch(url, {headers: cab, muteHttpExceptions: true}), sha = null;
-  if (r.getResponseCode() === 200) {
-    var actual = JSON.parse(r.getContentText());
-    sha = actual.sha;
-    var previo = _asDecodificar(String(actual.content).replace(/\s/g, ''));
-    if (previo.replace(/"generado":"[^"]*"/, '') === json.replace(/"generado":"[^"]*"/, '')) return; // sin cambios
-  }
-  var cuerpo = {message: 'Usuarios de asistencia actualizados', content: Utilities.base64Encode(json, Utilities.Charset.UTF_8)};
-  if (sha) cuerpo.sha = sha;
-  var w = UrlFetchApp.fetch(url, {method: 'put', headers: cab, contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true});
-  if (w.getResponseCode() >= 300) throw new Error('GitHub respondió ' + w.getResponseCode() + ': ' + w.getContentText().slice(0, 200));
-  UrlFetchApp.fetch('https://purge.jsdelivr.net/gh/' + AS_REPO + '@main/' + AS_RUTA_USUARIOS, {muteHttpExceptions: true});
+  var ss = SpreadsheetApp.openById(AS_SHEET_ID);
+  var json = JSON.stringify({generado: new Date().toISOString(), usuarios: lista, equipos: _eqActivos(ss)}, null, 1);   // 3C: solo ids de equipos activos
+  return _asPublicarJson(AS_RUTA_USUARIOS, json, 'Usuarios de asistencia actualizados');   // no hace commit si no hubo cambios
 }
 
 /* ================= PBKDF2-SHA256 (igual que en el formulario) ================= */
@@ -232,15 +252,156 @@ function _supVerificar(a, usr) {
   _asBitacora(String(a.accion || ''), String(a.rpe || ''), motivo + ' · id ' + String(a.id || ''));
   return false;
 }
-function _asBitacora(tipo, rpe, detalle) {
+function _asBitacora(tipo, rpe, detalle, sinCorreo) {
   var ss = SpreadsheetApp.openById(AS_SHEET_ID), h = ss.getSheetByName(AS_HOJA_BIT);
   if (!h) { h = ss.insertSheet(AS_HOJA_BIT); h.appendRow(['Fecha', 'Tipo', 'RPE', 'Detalle']); h.setFrozenRows(1); }
   h.appendRow([new Date(), tipo, rpe, detalle]);
+  if (sinCorreo) return;
   try {
     MailApp.sendEmail({to: AS_CORREO, subject: 'Acción RECHAZADA por el servidor - ' + tipo + ' - ' + rpe,
       body: 'Se rechazó una acción de supervisor.\n\nTipo: ' + tipo + '\nRPE: ' + rpe + '\nMotivo: ' + detalle + '\n\nRevisa la hoja Bitácora.'});
   } catch (e) {}
 }
+/* ================= 3C: EQUIPOS, ADMINISTRACIÓN Y PANEL =================
+ * Hoja "Equipos": Id, Nombre, Autorizó, Fecha, Activo. Con la hoja sin equipos activos = modo transición
+ * (se acepta asistencia de cualquier equipo). En cuanto hay uno activo, solo valen los activos.
+ * Acciones (correo ADMIN_HUI, marcador ADM64, con prueba de supervisor): registrarEquipo, admin (op = restablecer |
+ * desactivar | activar | quitarEquipo; obj = rpe o id de equipo).
+ * ====================================================================== */
+function _eqHoja(ss) {
+  var h = ss.getSheetByName(AS_HOJA_EQ);
+  if (!h) {
+    h = ss.insertSheet(AS_HOJA_EQ); h.appendRow(AS_COLS_EQ); h.setFrozenRows(1);
+    ['A:A', 'D:D'].forEach(function (r) { h.getRange(r).setNumberFormat('@'); });
+  }
+  return h;
+}
+function _eqActivos(ss) {
+  var v = _eqHoja(ss).getDataRange().getValues(), o = [];
+  for (var i = 1; i < v.length; i++) { if (v[i][0] && v[i][4] === true) o.push(String(v[i][0]).toLowerCase()); }
+  return o;
+}
+function _admNombre(ss, rpe) {
+  var v = ss.getSheetByName(AS_HOJA_USR).getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toUpperCase() === String(rpe || '').toUpperCase()) return String(v[i][1]); }
+  return String(rpe || '');
+}
+/* Aplica las acciones recibidas. Devuelve true si cambió algo que se publica */
+function _admProcesar(ss, acciones) {
+  var hubo = false, avisos = [];
+  acciones.sort(function (x, y) { return String(x.ts || '').localeCompare(String(y.ts || '')); });
+  acciones.forEach(function (a) {
+    try {
+      var r = _admAplicar(ss, a);
+      if (r === true) hubo = true; else if (r) avisos.push((a.accion || '?') + ' ' + (a.op || '') + ' ' + (a.obj || a.id || '') + ' (' + (a.rpe || '?') + '): ' + r);
+    } catch (e) { avisos.push((a.accion || '?') + ': error ' + e); }
+  });
+  if (avisos.length) MailApp.sendEmail(AS_CORREO, 'ADMIN HUI: se descartaron ' + avisos.length + ' acción(es)', 'No se aplicaron:\n\n- ' + avisos.join('\n- '));
+  return hubo;
+}
+/* true si se aplicó; texto si se descartó */
+function _admAplicar(ss, a) {
+  if (a.accion !== 'admin' && a.accion !== 'registrarEquipo') return 'acción desconocida';
+  if (isNaN(Date.parse(a.ts))) return 'fecha inválida';
+  if (!_supVerificar(a)) return 'RECHAZADA por el servidor (llave/prueba)';
+  var quien = _admNombre(ss, a.rpe);
+  if (a.accion === 'registrarEquipo') return _eqRegistrar(ss, a, quien);
+  var op = String(a.op || ''), obj = String(a.obj || '').trim();
+  if (op === 'quitarEquipo') return _eqQuitar(ss, a, obj.toLowerCase(), quien);
+  if (['restablecer', 'desactivar', 'activar'].indexOf(op) < 0) return 'operación desconocida';
+  var h = ss.getSheetByName(AS_HOJA_USR), v = h.getDataRange().getValues(), fila = 0;
+  for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toUpperCase() === obj.toUpperCase()) { fila = i + 1; break; } }
+  if (!fila) return 'no existe el RPE ' + obj;
+  var nom = String(v[fila - 1][1]);
+  if (op === 'desactivar') {
+    if (obj.toUpperCase() === String(a.rpe).toUpperCase()) return 'no puedes desactivarte a ti mismo';
+    h.getRange(fila, 6).setValue(false);
+  } else if (op === 'activar') {
+    h.getRange(fila, 6).setValue(true);
+  } else {
+    h.getRange(fila, 8, 1, 6).setValues([['', '', '', '', new Date(), 'Restablecida por ' + quien + ' desde el panel: debe crear una nueva en la PC']]);
+    _asAsegurarColLlave(h); h.getRange(fila, 19).setValue('');
+  }
+  _asBitacora('✔ ADMIN ' + op, a.rpe, nom + ' (' + obj + ') por ' + quien, true);
+  return true;
+}
+function _eqRegistrar(ss, a, quien) {
+  var id = String(a.id || '').toLowerCase().trim();
+  if (!/^[0-9a-f]{12}$/.test(id)) return 'id de equipo inválido';
+  var nombre = String(a.obj || '').trim().slice(0, 40) || 'Equipo';
+  var h = _eqHoja(ss), v = h.getDataRange().getValues(), fila = 0, ahora = new Date().toISOString();
+  for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toLowerCase() === id) { fila = i + 1; break; } }
+  if (fila) h.getRange(fila, 1, 1, 5).setValues([[id, nombre, quien, ahora, true]]);
+  else {
+    h.appendRow([id, nombre, quien, ahora, true]);
+    try { h.getRange(h.getLastRow(), 5).insertCheckboxes(); } catch (e) {}
+  }
+  _asBitacora('✔ Equipo registrado', a.rpe, nombre + ' (' + id + ') por ' + quien, true);
+  return true;
+}
+function _eqQuitar(ss, a, id, quien) {
+  var h = _eqHoja(ss), v = h.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]).toLowerCase() !== id) continue;
+    h.getRange(i + 1, 5).setValue(false);
+    _asBitacora('✔ ADMIN quitarEquipo', a.rpe, String(v[i][1]) + ' (' + id + ') por ' + quien, true);
+    return true;
+  }
+  return 'no existe el equipo ' + id;
+}
+
+/* ---------- estado/panel.json (solo nombres, RPE y fechas; sin hashes, llaves ni firmas) ---------- */
+function _panConstruirJson(ss, ahoraMs) {
+  var ahora = new Date(ahoraMs || Date.now()), mes = _asF(ahora).slice(0, 7);
+  var U = ss.getSheetByName(AS_HOJA_USR).getDataRange().getValues(), A = ss.getSheetByName(AS_HOJA).getDataRange().getValues();
+  var EQ = _eqHoja(ss).getDataRange().getValues(), eqNom = {}, equipos = [];
+  for (var e = 1; e < EQ.length; e++) {
+    if (!EQ[e][0]) continue;
+    var eid = String(EQ[e][0]).toLowerCase(); eqNom[eid] = String(EQ[e][1]);
+    equipos.push({id: eid, nombre: String(EQ[e][1]), por: String(EQ[e][2]), fecha: _asFechaTxt(EQ[e][3]), activo: EQ[e][4] === true});
+  }
+  var ult = {};
+  for (var k = 1; k < A.length; k++) {
+    var r = String(A[k][5]).toUpperCase(), f = _asFechaTxt(A[k][0]), ts = String(A[k][12]);
+    if (!r || !f) continue;
+    var p = ult[r];
+    if (!p || f > p.fecha || (f === p.fecha && ts > p.ts)) ult[r] = {fecha: f, turno: String(A[k][1]), equipo: A[k][15] ? (eqNom[String(A[k][15]).toLowerCase()] || 'otro equipo') : '', ts: ts};
+  }
+  var cm = {}, rz = {}, C = ss.getSheetByName(CB_HOJA);
+  if (C) {
+    var CV = C.getDataRange().getValues();
+    for (var c = 1; c < CV.length; c++) {
+      var rA = String(CV[c][CB_I['rpeA']]).toUpperCase(); if (!rA || !CV[c][CB_I['Id']]) continue;
+      var cre = CV[c][CB_I['Creado']], t = cre instanceof Date ? cre.getTime() : Date.parse(cre);
+      if (!isNaN(t) && _asF(new Date(t)).slice(0, 7) === mes) cm[rA] = (cm[rA] || 0) + 1;
+      if (CV[c][CB_I['Estado']] === 'Rechazado') rz[rA] = (rz[rA] || 0) + 1;
+    }
+  }
+  var usuarios = [];
+  for (var i = 1; i < U.length; i++) {
+    if (!U[i][0]) continue;
+    var rpe = String(U[i][0]).toUpperCase(), u = ult[rpe];
+    usuarios.push({rpe: rpe, nom: String(U[i][1]), pue: String(U[i][2]), rol: String(U[i][4] || 'operador'), activo: U[i][5] === true,
+      conPass: !!U[i][9], fechaPass: U[i][9] ? _asFechaTxt(U[i][11]) : '',
+      ultAsis: u ? {fecha: u.fecha, turno: u.turno, equipo: u.equipo} : null, cambiosMes: cm[rpe] || 0, rechazos: rz[rpe] || 0});
+  }
+  var B = ss.getSheetByName(AS_HOJA_BIT), bit = [];
+  if (B) {
+    var BV = B.getDataRange().getValues();
+    for (var b = BV.length - 1; b >= 1 && bit.length < 30; b--) {
+      var tipo = String(BV[b][1]);
+      if (tipo.indexOf('✔') === 0 || tipo.indexOf('Aviso') === 0) continue;   // solo rechazos
+      var d = BV[b][0];
+      bit.push({fecha: d instanceof Date ? Utilities.formatDate(d, _asTz(), 'yyyy-MM-dd HH:mm') : String(d), tipo: tipo, rpe: String(BV[b][2]), detalle: String(BV[b][3]).slice(0, 200)});
+    }
+  }
+  return {generado: ahora.toISOString(), usuarios: usuarios, equipos: equipos, bitacora: bit};
+}
+function publicarPanel() {
+  var json = JSON.stringify(_panConstruirJson(SpreadsheetApp.openById(AS_SHEET_ID)), null, 1);
+  return _asPublicarJson(AS_RUTA_PANEL, json, 'Panel de usuarios actualizado');
+}
+
 function _asHex(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 
 /* ================= ROL ================= */
