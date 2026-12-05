@@ -16,13 +16,14 @@
  *   rechazar:  {accion, id (del lote), ids:[...], rpe, nom, ts, motivo}
  *
  * Estados: Pendiente compañero → Pendiente autorización → Autorizado | Rechazado | Vencido
+ * v45 especial: Pendiente supervisor → (autorizar) Pendiente compañero → (firmarB) Autorizado con la firma previa
  */
 var CB_HOJA = 'Cambios';
 var CB_RUTA = 'estado/cambios.json';
 var CB_DIAS_PUB = 60;
 var CB_COLS = ['Folio', 'Estado', 'Creado', 'D', 'tA', 'nA', 'A', 'rpeA', 'E', 'tB', 'nB', 'B', 'rpeB',
                'Firma A', 'Firma B', 'Firmado B', 'Autorizó', 'Firma autoriza', 'Fecha aut.', 'Motivo rechazo',
-               'Pago', 'PDF', 'Id', 'Vence'];
+               'Pago', 'PDF', 'Id', 'Vence', 'Especial'];
 var CB_I = {};
 CB_COLS.forEach(function (c, i) { CB_I[c] = i; });   // índice (base 0) por nombre de columna
 var CB_HOJA_EST = 'Estadistica Cambios';
@@ -130,7 +131,7 @@ function cbValidarCrear(ctx, a) {
   if (ctx.por[String(a.id)] !== undefined) return 'duplicado'; // se ignora en silencio (reenvío)
   if (!cbFechaOk(a.D) || !cbFechaOk(a.E)) return 'fecha inválida';
   if ([1, 2, 3].indexOf(+a.tA) < 0 || [1, 2, 3].indexOf(+a.tB) < 0) return 'turno inválido';
-  if (!(a.E > a.D) || a.E > _asMasDias(a.D, 7)) return 'el día a pagar debe ser posterior y máximo 7 días después';
+  if (!(a.E > a.D) || (!a.especial && a.E > _asMasDias(a.D, 7))) return 'el día a pagar debe ser posterior y máximo 7 días después';
   if (!a.rpeA || !a.rpeB || String(a.rpeA).toUpperCase() === String(a.rpeB).toUpperCase()) return 'A y B deben ser personas distintas';
   if (!a.A || !a.B) return 'faltan nombres';
   if (isNaN(Date.parse(a.creado)) || isNaN(Date.parse(a.vence))) return 'fechas de creación/vencimiento inválidas';
@@ -147,7 +148,8 @@ function cbCrear(ctx, a) {
   if (m) return {msg: m};
   var fila = new Array(CB_COLS.length), t = function (k, val) { fila[CB_I[k]] = val; };
   CB_COLS.forEach(function (c, i) { fila[i] = ''; });
-  t('Estado', 'Pendiente compañero'); t('Creado', a.creado); t('D', a.D); t('tA', +a.tA); t('nA', a.nA === undefined ? '' : a.nA);
+  if (ctx.h.getRange(1, CB_COLS.length).getValue() !== 'Especial') ctx.h.getRange(1, CB_COLS.length).setValue('Especial');
+  t('Estado', a.especial ? 'Pendiente supervisor' : 'Pendiente compañero'); t('Especial', String(a.especial || '').slice(0, 300)); t('Creado', a.creado); t('D', a.D); t('tA', +a.tA); t('nA', a.nA === undefined ? '' : a.nA);
   t('A', a.A); t('rpeA', String(a.rpeA).toUpperCase()); t('E', a.E); t('tB', +a.tB); t('nB', a.nB === undefined ? '' : a.nB);
   t('B', a.B); t('rpeB', String(a.rpeB).toUpperCase()); t('Firma A', a.firmaA); t('Pago', 'Pendiente'); t('Id', String(a.id)); t('Vence', a.vence);
   ctx.h.appendRow(fila);
@@ -168,6 +170,13 @@ function cbFirmarB(ctx, a) {
   ctx.h.getRange(fila, CB_I['Estado'] + 1).setValue('Pendiente autorización');
   ctx.h.getRange(fila, CB_I['Firma B'] + 1, 1, 2).setValues([[a.firmaB, a.ts]]);
   f[CB_I['Estado']] = 'Pendiente autorización'; f[CB_I['Firma B']] = a.firmaB; f[CB_I['Firmado B']] = a.ts;
+  if (f[CB_I['Firma autoriza']]) {   // v45: especial ya autorizado por el supervisor → queda Autorizado
+    var folio = cbSiguienteFolio(ctx), nombre = String(f[CB_I['Autorizó']]);
+    ctx.h.getRange(fila, CB_I['Folio'] + 1, 1, 2).setValues([[folio, 'Autorizado']]);
+    f[CB_I['Folio']] = folio; f[CB_I['Estado']] = 'Autorizado';
+    try { var r = cbHacerPdf(ctx, i, cbRolFirmaPorNombre(nombre)); if (r) cbCorreoBoletas([r], nombre); }
+    catch (e) { return {cambio: true, msg: 'folio ' + folio + ' autorizado pero no se pudo generar el PDF: ' + e}; }
+  }
   return {cambio: true};
 }
 
@@ -224,7 +233,7 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente'});
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial')});
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
   return {generado: new Date(ahoraMs || Date.now()).toISOString(), cambios: lista};
@@ -287,11 +296,19 @@ function cbAutorizar(ctx, a) {
   if (String(a.firma || '').indexOf('data:image/png;base64,') !== 0) return {msg: 'falta la firma de quien autoriza'};
   if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};
   if (isNaN(Date.parse(a.ts))) return {msg: 'fecha de autorización inválida'};
-  var rol = sup[2], nombre = sup[1], pend = [], lote = [], msgs = [];
+  var rol = sup[2], nombre = sup[1], pend = [], lote = [], msgs = [], hubo = false;
   a.ids.forEach(function (id) {
     var i = ctx.por[String(id)];
     if (i === undefined) { pend.push(id); return; }
     var est = ctx.v[i][CB_I['Estado']];
+    if (est === 'Pendiente supervisor') {   // v45: especial → se guarda la firma y ahora firma el compañero (24 h)
+      var vence = new Date(Date.parse(a.ts) + 24 * 3600000).toISOString();
+      ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Pendiente compañero');
+      ctx.h.getRange(i + 1, CB_I['Autorizó'] + 1, 1, 3).setValues([[nombre, a.firma, a.ts]]);
+      ctx.h.getRange(i + 1, CB_I['Vence'] + 1).setValue(vence);
+      var fx = ctx.v[i]; fx[CB_I['Estado']] = 'Pendiente compañero'; fx[CB_I['Autorizó']] = nombre; fx[CB_I['Firma autoriza']] = a.firma; fx[CB_I['Fecha aut.']] = a.ts; fx[CB_I['Vence']] = vence;
+      hubo = true; return;
+    }
     if (est === 'Pendiente compañero') { pend.push(id); return; }       // su firmaB aún no llega: se reintenta
     if (est === 'Pendiente autorización') lote.push(i);
     else if (est !== 'Autorizado') msgs.push(id + ' está ' + est + ' (no se autorizó)');
@@ -310,7 +327,7 @@ function cbAutorizar(ctx, a) {
     catch (e) { msgs.push('folio ' + folio + ' autorizado pero no se pudo generar el PDF (se reintenta solo): ' + e); }
   });
   if (pdfs.length) cbCorreoBoletas(pdfs, nombre);
-  var res = {cambio: lote.length > 0};
+  var res = {cambio: lote.length > 0 || hubo};
   if (pend.length) res.espera = true;
   if (msgs.length) res.msg = msgs.join('; ');
   return res;
@@ -329,7 +346,7 @@ function cbRechazar(ctx, a) {
     if (i === undefined) { pend.push(id); return; }
     var f = ctx.v[i], est = f[CB_I['Estado']];
     if (est === 'Pendiente compañero') { pend.push(id); return; }
-    if (est !== 'Pendiente autorización') return;                         // ya resuelto: se ignora
+    if (est !== 'Pendiente autorización' && est !== 'Pendiente supervisor') return;   // ya resuelto: se ignora
     ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Rechazado');
     ctx.h.getRange(i + 1, CB_I['Motivo rechazo'] + 1).setValue(motivo);
     f[CB_I['Estado']] = 'Rechazado'; f[CB_I['Motivo rechazo']] = motivo; hubo = true;

@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v44</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v45</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v44">
+    <input type="hidden" name="_app_version" value="v45">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3292,7 +3292,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v44", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v45", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3352,7 +3352,7 @@ setTimeout(asEnviarPendientes, 4000);
       <div><label>Persona</label><select id="cbFPers" onchange="cbPintarLista()"></select></div>
       <div><label>Fecha (día D o E)</label><input type="date" id="cbFFecha" onchange="cbPintarLista()"></div>
       <div><label>Estado</label><select id="cbFEst" onchange="cbPintarLista()">
-        <option value="">Vigentes (sin vencidos)</option><option>Pendiente compañero</option><option>Pendiente autorización</option><option>Autorizado</option><option>Rechazado</option><option>Vencido</option><option value="*">Todos</option></select></div>
+        <option value="">Vigentes (sin vencidos)</option><option>Pendiente supervisor</option><option>Pendiente compañero</option><option>Pendiente autorización</option><option>Autorizado</option><option>Rechazado</option><option>Vencido</option><option value="*">Todos</option></select></div>
     </div>
     <div id="cbLista"></div>
     <div id="cbGenerado" class="as-nota" style="margin-top:8px;"></div>
@@ -3361,7 +3361,7 @@ setTimeout(asEnviarPendientes, 4000);
 
 <div class="as-modal" id="cbModal"><div class="caja">
   <h3 id="cbTitulo" style="margin-top:0;">Firmar</h3>
-  <div id="cbResumen" class="as-nota"></div>
+  <div id="cbResumen" class="as-nota" style="white-space:pre-line;"></div>
   <label id="cbLblPass">Contraseña</label>
   <input type="password" id="cbPass" autocomplete="off">
   <label>Firma (con el dedo o el mouse)</label>
@@ -3423,7 +3423,7 @@ function cbTodos(){
   var por = {}; res.forEach(function(c){ por[c.id] = c; });
   cbAcc.forEach(function(a){
     if(a.accion === "crear" && !por[a.id]){
-      var c = {id: a.id, folio: "", estado: "Pendiente compañero", creado: a.creado, vence: a.vence, D: a.D, tA: a.tA, nA: a.nA, A: a.A, rpeA: a.rpeA,
+      var c = {id: a.id, folio: "", estado: a.especial ? "Pendiente supervisor" : "Pendiente compañero", especial: a.especial || "", creado: a.creado, vence: a.vence, D: a.D, tA: a.tA, nA: a.nA, A: a.A, rpeA: a.rpeA,
         E: a.E, tB: a.tB, nB: a.nB, B: a.B, rpeB: a.rpeB, pago: "Pendiente", local: true};
       por[a.id] = c; res.push(c);
     }
@@ -3434,7 +3434,14 @@ function cbTodos(){
   cbAcc.forEach(function(a){
     if((a.accion !== "autorizar" && a.accion !== "rechazar") || !a.ids) return;
     a.ids.forEach(function(id){
-      var c = por[id]; if(!c || c.estado !== "Pendiente autorización") return;
+      var c = por[id]; if(!c) return;
+      if(c.estado === "Pendiente supervisor"){   // v45: especial autorizado primero → ahora firma el compañero
+        c.local = true;
+        if(a.accion === "autorizar"){ c.estado = "Pendiente compañero"; c.autorizo = a.nom; c.fechaAut = a.ts; c.vence = new Date(Date.parse(a.ts) + 24 * 3600000).toISOString(); }
+        else { c.estado = "Rechazado"; c.motivo = a.motivo; }
+        return;
+      }
+      if(c.estado !== "Pendiente autorización") return;
       c.local = true;
       if(a.accion === "autorizar"){ c.estado = "Autorizado"; c.autorizo = a.nom; c.fechaAut = a.ts; }
       else { c.estado = "Rechazado"; c.motivo = a.motivo; }
@@ -3453,7 +3460,7 @@ function cbLimpiarAcc(){
     var c = por[a.id];
     if(a.accion === "crear") return !c;
     if(a.accion === "firmarB") return !c || c.estado === "Pendiente compañero";
-    if(a.accion === "autorizar" || a.accion === "rechazar") return (a.ids || []).some(function(id){ return por[id] && por[id].estado === "Pendiente autorización"; });
+    if(a.accion === "autorizar" || a.accion === "rechazar") return (a.ids || []).some(function(id){ return por[id] && (por[id].estado === "Pendiente autorización" || por[id].estado === "Pendiente supervisor"); });
     return false;
   });
 }
@@ -3542,24 +3549,27 @@ function cbCheckAdicional(u, f, t, activos){
   return "";
 }
 function cbValidar(c){
-  var a = _asUsuario(c.rpeA), b = _asUsuario(c.rpeB), act = cbActivos(), ESP = "Cambio especial: debe autorizarlo el supervisor";
+  /* v45: las reglas de máximo 2 por semana, pago a más de 7 días y compañero sin turno pegado ya no bloquean:
+     el cambio queda como ESPECIAL (c.especial) y primero lo autoriza el supervisor; después firma el compañero. */
+  var a = _asUsuario(c.rpeA), b = _asUsuario(c.rpeB), act = cbActivos(), esp = [];
+  c.especial = "";
   if(!a || !b) return "Falta elegir a las personas.";
   if(_cbIni(c.D, c.tA) - Date.now() < 24 * 3600000) return "El cambio debe crearse al menos 1 día (24 horas) antes de que inicie el turno.";
-  if(c.E <= c.D || c.E > _sumarDias(c.D, 7)) return "El día que se paga debe ser posterior al día del cambio y máximo 7 días después.";
+  if(c.E <= c.D) return "El día que se paga debe ser posterior al día del cambio.";
+  if(c.E > _sumarDias(c.D, 7)) esp.push("el turno se paga más de 7 días después");
   var vac = [[a, c.D], [b, c.D], [a, c.E], [b, c.E]].filter(function(x){ return asVac(x[0], x[1]); })[0];
   if(vac) return vac[0].nom + " está de vacaciones el día " + vac[1] + ".";
   if(a.rol !== "cobertura" && b.rol !== "cobertura" && (asPue(a, c.D) !== asPue(b, c.D) || asPue(a, c.E) !== asPue(b, c.E)))
     return "Los dos deben tener el mismo puesto en esas fechas (operador con operador, ayudante con ayudante).";
   var sD = _cbSemana(c.D), sE = _cbSemana(c.E), sa = _cbSem(a.rpe, sD, act), sb = _cbSem(b.rpe, sD, act), sa2 = _cbSem(a.rpe, sE, act);
-  if(sa.ped + 1 > 2) return a.nom + " ya pidió 2 cambios esa semana (máximo 2).";
-  if(sb.cub + 1 > 2) return b.nom + " ya cubre 2 turnos esa semana (máximo 2).";
-  if(sa2.cub + 1 > 2) return a.nom + " ya cubre 2 turnos en la semana del día " + c.E + " (máximo 2).";
+  if(sa.ped + 1 > 2) esp.push(a.nom + " ya pidió 2 cambios esa semana");
+  if(sb.cub + 1 > 2) esp.push(b.nom + " ya cubre 2 turnos esa semana");
+  if(sa2.cub + 1 > 2) esp.push(a.nom + " ya cubre 2 turnos en la semana del día " + c.E);
   var r = cbCheckAdicional(b, c.D, c.tA, act);
-  if(r === "ESPECIAL") return ESP + " (" + b.nom + " no tiene turno propio pegado al del día " + c.D + ").";
-  if(r) return r;
+  if(r === "ESPECIAL") esp.push(b.nom + " no tiene turno propio pegado al del día " + c.D); else if(r) return r;
   r = cbCheckAdicional(a, c.E, c.tB, act);
-  if(r === "ESPECIAL") return ESP + " (" + a.nom + " no tiene turno propio pegado al del día " + c.E + ").";
-  if(r) return r;
+  if(r === "ESPECIAL") esp.push(a.nom + " no tiene turno propio pegado al del día " + c.E); else if(r) return r;
+  c.especial = esp.join("; ");
   return "";
 }
 
@@ -3582,7 +3592,8 @@ function cbIniciar(modo, id){
     cbObj = c; cbModo = "crear";
     document.getElementById("cbTitulo").textContent = "Firmar como solicitante (A)";
     document.getElementById("cbLblPass").textContent = "Contraseña de " + c.A;
-    document.getElementById("cbResumen").textContent = "Cambia el turno " + c.tA + " del " + c.D + " (lo cubre " + c.B + "); paga el turno " + c.tB + " del " + c.E + ".";
+    document.getElementById("cbResumen").textContent = "Cambia el turno " + c.tA + " del " + c.D + " (lo cubre " + c.B + "); paga el turno " + c.tB + " del " + c.E + "." +
+      (c.especial ? "\n⚠ Cambio especial (" + c.especial + "): para efectuarse debe ser autorizado por el supervisor. Solo así podrá firmarlo " + c.B + "." : "");
   } else {
     var x = cbTodos().filter(function(k){ return k.id === id; })[0]; if(!x) return;
     cbObj = x; cbModo = "firmarB";
@@ -3602,7 +3613,7 @@ function cbConfirmar(){
   var ahora = new Date(), acc;
   if(cbModo === "crear"){
     var m = cbValidar(cbObj); if(m){ err.textContent = "⛔ " + m; return; }
-    var vence = Math.min(ahora.getTime() + 24 * 3600000, _cbIni(cbObj.D, cbObj.tA));
+    var vence = cbObj.especial ? _cbIni(cbObj.D, cbObj.tA) : Math.min(ahora.getTime() + 24 * 3600000, _cbIni(cbObj.D, cbObj.tA));
     acc = {accion: "crear", id: _cbNuevoId(), ts: ahora.toISOString(), creado: ahora.toISOString(), vence: new Date(vence).toISOString(), env: false, firmaA: _cbFirmaPng()};
     for(var k in cbObj) acc[k] = cbObj[k];
   } else {
@@ -3620,7 +3631,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v44";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v45";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3652,11 +3663,12 @@ function cbPintarLista(){
     if(est === "*") return true;
     return e === est;
   }).sort(function(x, y){ return (y.creado || "") < (x.creado || "") ? -1 : 1; });
-  var cls = {"Pendiente compañero": "pc", "Pendiente autorización": "pa", "Autorizado": "au", "Rechazado": "re", "Vencido": "ve"};
+  var cls = {"Pendiente supervisor": "pa", "Pendiente compañero": "pc", "Pendiente autorización": "pa", "Autorizado": "au", "Rechazado": "re", "Vencido": "ve"};
   document.getElementById("cbLista").innerHTML = lis.length ? lis.map(function(c){
     var e = cbEstadoVista(c);
     return '<div class="cb-item"><span class="cb-est ' + (cls[e] || "") + '">' + e + "</span>" + (c.folio ? " · Folio " + c.folio : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
       "<br><b>" + c.A + "</b> cambia su turno " + c.tA + " del " + _cbDiaTxt(c.D) + " (asist. " + (c.nA || "—") + ") con <b>" + c.B + "</b>, quien lo cubre; <b>" + c.A + "</b> paga el turno " + c.tB + " del " + _cbDiaTxt(c.E) + " (asist. " + (c.nB || "—") + ")." +
+      (c.especial ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + (e === "Pendiente supervisor" ? ". Para efectuarse debe ser autorizado por el supervisor; solo así podrá firmarlo " + c.B + "." : "") + "</span>" : "") +
       (c.autorizo ? "<br><span class='as-nota'>Autorizó: " + c.autorizo + (c.fechaAut ? " · " + c.fechaAut : "") + "</span>" : "") +
       (c.motivo ? "<br><span class='as-falta'>Motivo: " + c.motivo + "</span>" : "") +
       (c.pago && e === "Autorizado" ? "<br><span class='as-nota'>Pago: " + c.pago + "</span>" : "") +
@@ -3821,7 +3833,7 @@ function supCrearPass(){
 
 /* ---------- lista de pendientes ---------- */
 function supPendientes(){
-  return cbTodos().filter(function(c){ return cbEstadoVista(c) === "Pendiente autorización"; })
+  return cbTodos().filter(function(c){ var e = cbEstadoVista(c); return e === "Pendiente autorización" || e === "Pendiente supervisor"; })
     .sort(function(x, y){ return (x.D + x.tA) < (y.D + y.tA) ? -1 : 1; });
 }
 function supBoletaTxt(c){
@@ -3836,6 +3848,7 @@ function supPintar(){
   document.getElementById("supLista").innerHTML = lis.length ? lis.map(function(c){
     return '<div class="sup-item"><input type="checkbox" id="supC_' + c.id + '"' + (supSel[c.id] ? " checked" : "") + ' onchange="supMarcar(\'' + c.id + '\',this.checked)">' +
       '<div style="flex:1;"><b>' + c.A + "</b> ↔ <b>" + c.B + "</b>" + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
+      (c.estado === "Pendiente supervisor" ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + ". Al autorizarlo, " + c.B + " podrá firmarlo (24 h) y queda autorizado con tu firma.</span>" : "") +
       "<br>" + c.A + " cambia el turno " + c.tA + " del " + _cbDiaTxt(c.D) + "; " + c.B + " lo cubre y " + c.A + " paga el turno " + c.tB + " del " + _cbDiaTxt(c.E) + "." +
       '<br><a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="supDetalle(\'' + c.id + '\')">Ver detalle</a>' +
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
