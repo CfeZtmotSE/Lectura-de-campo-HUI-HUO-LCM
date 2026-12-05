@@ -23,7 +23,8 @@ var CB_RUTA = 'estado/cambios.json';
 var CB_DIAS_PUB = 60;
 var CB_COLS = ['Folio', 'Estado', 'Creado', 'D', 'tA', 'nA', 'A', 'rpeA', 'E', 'tB', 'nB', 'B', 'rpeB',
                'Firma A', 'Firma B', 'Firmado B', 'Autorizó', 'Firma autoriza', 'Fecha aut.', 'Motivo rechazo',
-               'Pago', 'PDF', 'Id', 'Vence', 'Especial'];
+               'Pago', 'PDF', 'Id', 'Vence', 'Especial',
+               'Autorizó 2', 'Firma autoriza 2', 'Fecha aut. 2'];   // v46 (3B): segunda firma de supervisor
 var CB_I = {};
 CB_COLS.forEach(function (c, i) { CB_I[c] = i; });   // índice (base 0) por nombre de columna
 var CB_HOJA_EST = 'Estadistica Cambios';
@@ -40,9 +41,10 @@ function instalarCambios() {
   var h = ss.getSheetByName(CB_HOJA) || ss.insertSheet(CB_HOJA);
   if (h.getLastRow() === 0) { h.appendRow(CB_COLS); h.setFrozenRows(1); }
   // texto plano para que Sheets no convierta fechas ISO ni el folio "0001" (se aplica siempre: es seguro repetirlo)
-  [CB_I['Folio'], CB_I['Creado'], CB_I['D'], CB_I['E'], CB_I['Firmado B'], CB_I['Fecha aut.'], CB_I['Vence'], CB_I['Id']].forEach(function (i) {
+  [CB_I['Folio'], CB_I['Creado'], CB_I['D'], CB_I['E'], CB_I['Firmado B'], CB_I['Fecha aut.'], CB_I['Fecha aut. 2'], CB_I['Vence'], CB_I['Id']].forEach(function (i) {
     h.getRange(1, i + 1, h.getMaxRows(), 1).setNumberFormat('@');
   });
+  cbContexto(h, null);   // agrega los encabezados que falten (3B)
   var u = ss.getSheetByName(AS_HOJA_USR), v = u.getDataRange().getValues(), ahora = new Date();
   CB_SUPERVISORES.forEach(function (s) {
     var existe = false;
@@ -105,6 +107,11 @@ function procesarCambios() {
 /* Lee la hoja una sola vez; ctx.filas se mantiene al día en memoria */
 function cbContexto(h, usr) {
   var v = h.getDataRange().getValues(), por = {};
+  if (v.length && v[0].length < CB_COLS.length) {   // 3B: encabezados nuevos al final + relleno en memoria
+    h.getRange(1, 1, 1, CB_COLS.length).setValues([CB_COLS]);
+    h.getRange(1, CB_I['Fecha aut. 2'] + 1, h.getMaxRows(), 1).setNumberFormat('@');
+    v.forEach(function (r) { while (r.length < CB_COLS.length) r.push(''); });
+  }
   for (var i = 1; i < v.length; i++) { if (v[i][CB_I['Id']]) por[String(v[i][CB_I['Id']])] = i; }
   return {h: h, v: v, por: por, usr: usr ? usr.getDataRange().getValues() : []};
 }
@@ -148,7 +155,6 @@ function cbCrear(ctx, a) {
   if (m) return {msg: m};
   var fila = new Array(CB_COLS.length), t = function (k, val) { fila[CB_I[k]] = val; };
   CB_COLS.forEach(function (c, i) { fila[i] = ''; });
-  if (ctx.h.getRange(1, CB_COLS.length).getValue() !== 'Especial') ctx.h.getRange(1, CB_COLS.length).setValue('Especial');
   t('Estado', a.especial ? 'Pendiente supervisor' : 'Pendiente compañero'); t('Especial', String(a.especial || '').slice(0, 300)); t('Creado', a.creado); t('D', a.D); t('tA', +a.tA); t('nA', a.nA === undefined ? '' : a.nA);
   t('A', a.A); t('rpeA', String(a.rpeA).toUpperCase()); t('E', a.E); t('tB', +a.tB); t('nB', a.nB === undefined ? '' : a.nB);
   t('B', a.B); t('rpeB', String(a.rpeB).toUpperCase()); t('Firma A', a.firmaA); t('Pago', 'Pendiente'); t('Id', String(a.id)); t('Vence', a.vence);
@@ -171,11 +177,9 @@ function cbFirmarB(ctx, a) {
   ctx.h.getRange(fila, CB_I['Firma B'] + 1, 1, 2).setValues([[a.firmaB, a.ts]]);
   f[CB_I['Estado']] = 'Pendiente autorización'; f[CB_I['Firma B']] = a.firmaB; f[CB_I['Firmado B']] = a.ts;
   if (f[CB_I['Firma autoriza']]) {   // v45: especial ya autorizado por el supervisor → queda Autorizado
-    var folio = cbSiguienteFolio(ctx), nombre = String(f[CB_I['Autorizó']]);
+    var folio = cbSiguienteFolio(ctx);   // 3B: la autorización previa cuenta como primera firma; el PDF espera a la segunda
     ctx.h.getRange(fila, CB_I['Folio'] + 1, 1, 2).setValues([[folio, 'Autorizado']]);
     f[CB_I['Folio']] = folio; f[CB_I['Estado']] = 'Autorizado';
-    try { var r = cbHacerPdf(ctx, i, cbRolFirmaPorNombre(nombre)); if (r) cbCorreoBoletas([r], nombre); }
-    catch (e) { return {cambio: true, msg: 'folio ' + folio + ' autorizado pero no se pudo generar el PDF: ' + e}; }
   }
   return {cambio: true};
 }
@@ -233,7 +237,7 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial')});
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial')});
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
   return {generado: new Date(ahoraMs || Date.now()).toISOString(), cambios: lista};
@@ -297,12 +301,12 @@ function cbAutorizar(ctx, a) {
   if (String(a.firma || '').indexOf('data:image/png;base64,') !== 0) return {msg: 'falta la firma de quien autoriza'};
   if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};
   if (isNaN(Date.parse(a.ts))) return {msg: 'fecha de autorización inválida'};
-  var rol = sup[2], nombre = sup[1], pend = [], lote = [], msgs = [], hubo = false;
+  var nombre = sup[1], pend = [], lote = [], lote2 = [], msgs = [], hubo = false;
   a.ids.forEach(function (id) {
     var i = ctx.por[String(id)];
     if (i === undefined) { pend.push(id); return; }
-    var est = ctx.v[i][CB_I['Estado']];
-    if (est === 'Pendiente supervisor') {   // v45: especial → se guarda la firma y ahora firma el compañero (24 h)
+    var f0 = ctx.v[i], est = f0[CB_I['Estado']];
+    if (est === 'Pendiente supervisor') {   // v45: especial → se guarda la firma (cuenta como la primera) y ahora firma el compañero (24 h)
       var vence = new Date(Date.parse(a.ts) + 24 * 3600000).toISOString();
       ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Pendiente compañero');
       ctx.h.getRange(i + 1, CB_I['Autorizó'] + 1, 1, 3).setValues([[nombre, a.firma, a.ts]]);
@@ -311,24 +315,35 @@ function cbAutorizar(ctx, a) {
       hubo = true; return;
     }
     if (est === 'Pendiente compañero') { pend.push(id); return; }       // su firmaB aún no llega: se reintenta
-    if (est === 'Pendiente autorización') lote.push(i);
-    else if (est !== 'Autorizado') msgs.push(id + ' está ' + est + ' (no se autorizó)');
+    if (est === 'Pendiente autorización') lote.push(i);                 // primera firma de supervisor
+    else if (est === 'Autorizado') {                                    // segunda firma (del OTRO supervisor)
+      if (f0[CB_I['Firma autoriza 2']]) return;                         // ya tiene las dos: reenvío, se ignora
+      if (String(f0[CB_I['Autorizó']]) === nombre) msgs.push(id + ' ya lo firmaste como primer supervisor (falta el otro)');
+      else lote2.push(i);
+    }
+    else msgs.push(id + ' está ' + est + ' (no se autorizó)');
   });
   // por fecha del cambio y creación, para que el folio siga el orden natural
   lote.sort(function (x, y) {
     return String(ctx.v[x][CB_I['D']]).localeCompare(String(ctx.v[y][CB_I['D']])) || String(ctx.v[x][CB_I['Creado']]).localeCompare(String(ctx.v[y][CB_I['Creado']]));
   });
-  var pdfs = [];
-  lote.forEach(function (i) {
+  lote.forEach(function (i) {   // 1/2: queda Autorizado con folio, SIN PDF
     var f = ctx.v[i], fila = i + 1, folio = cbSiguienteFolio(ctx);
     ctx.h.getRange(fila, CB_I['Folio'] + 1, 1, 2).setValues([[folio, 'Autorizado']]);
     ctx.h.getRange(fila, CB_I['Autorizó'] + 1, 1, 3).setValues([[nombre, a.firma, a.ts]]);
     f[CB_I['Folio']] = folio; f[CB_I['Estado']] = 'Autorizado'; f[CB_I['Autorizó']] = nombre; f[CB_I['Firma autoriza']] = a.firma; f[CB_I['Fecha aut.']] = a.ts;
-    try { var r = cbHacerPdf(ctx, i, rol); if (r) pdfs.push(r); }
-    catch (e) { msgs.push('folio ' + folio + ' autorizado pero no se pudo generar el PDF (se reintenta solo): ' + e); }
   });
-  if (pdfs.length) cbCorreoBoletas(pdfs, nombre);
-  var res = {cambio: lote.length > 0 || hubo};
+  var pdfs = [], quien = '';
+  lote2.forEach(function (i) {   // 2/2: PDF con las 4 firmas, Drive y correo
+    var f = ctx.v[i], fila = i + 1;
+    ctx.h.getRange(fila, CB_I['Autorizó 2'] + 1, 1, 3).setValues([[nombre, a.firma, a.ts]]);
+    f[CB_I['Autorizó 2']] = nombre; f[CB_I['Firma autoriza 2']] = a.firma; f[CB_I['Fecha aut. 2']] = a.ts;
+    quien = String(f[CB_I['Autorizó']]) + ' y ' + nombre;
+    try { var r = cbHacerPdf(ctx, i); if (r) pdfs.push(r); }
+    catch (e) { msgs.push('folio ' + cbFolioTxt(f[CB_I['Folio']]) + ' con las 2 firmas pero no se pudo generar el PDF (se reintenta solo): ' + e); }
+  });
+  if (pdfs.length) cbCorreoBoletas(pdfs, quien);
+  var res = {cambio: lote.length > 0 || lote2.length > 0 || hubo};
   if (pend.length) res.espera = true;
   if (msgs.length) res.msg = msgs.join('; ');
   return res;
@@ -348,7 +363,8 @@ function cbRechazar(ctx, a) {
     if (i === undefined) { pend.push(id); return; }
     var f = ctx.v[i], est = f[CB_I['Estado']];
     if (est === 'Pendiente compañero') { pend.push(id); return; }
-    if (est !== 'Pendiente autorización' && est !== 'Pendiente supervisor') return;   // ya resuelto: se ignora
+    if (est !== 'Pendiente autorización' && est !== 'Pendiente supervisor') return;   // ya resuelto o con la primera firma de supervisor: se ignora
+    if (f[CB_I['Firma autoriza']]) return;                                            // 3B: solo se rechaza antes de la primera firma
     ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Rechazado');
     ctx.h.getRange(i + 1, CB_I['Motivo rechazo'] + 1).setValue(motivo);
     f[CB_I['Estado']] = 'Rechazado'; f[CB_I['Motivo rechazo']] = motivo; hubo = true;
@@ -416,11 +432,11 @@ function cbFilaACambio(f) {
 }
 
 /* Genera y guarda el PDF de la fila i; devuelve {blob, url, c} */
-function cbHacerPdf(ctx, i, rol) {
+function cbHacerPdf(ctx, i) {
   var f = ctx.v[i], c = cbFilaACambio(f);
-  var rolF = rol || cbRolFirmaPorNombre(c.autorizo);
   var fir = {A: f[CB_I['Firma A']], B: f[CB_I['Firma B']], AUTORIZA: '', SUPERVISOR: ''};
-  fir[rolF] = f[CB_I['Firma autoriza']];
+  fir[cbRolFirmaPorNombre(f[CB_I['Autorizó']])] = f[CB_I['Firma autoriza']];          // cada firma en su casilla (3B: las 2)
+  fir[cbRolFirmaPorNombre(f[CB_I['Autorizó 2']])] = f[CB_I['Firma autoriza 2']];
   var blob = Utilities.newBlob(cbHtmlBoleta(c, fir), 'text/html', 'boleta.html').getAs('application/pdf')
     .setName('Boleta cambio economico ' + c.folio + ' - ' + c.A + ' y ' + c.B + '.pdf');
   var url = cbGuardarEnDrive(blob, c.creado || c.fechaAut);
@@ -456,7 +472,7 @@ function cbReintentarPdfs(ctx) {
   var pdfs = [];
   for (var i = 1; i < ctx.v.length; i++) {
     var f = ctx.v[i];
-    if (f[CB_I['Estado']] === 'Autorizado' && cbFolioTxt(f[CB_I['Folio']]) && !f[CB_I['PDF']] && f[CB_I['Firma autoriza']]) {
+    if (f[CB_I['Estado']] === 'Autorizado' && cbFolioTxt(f[CB_I['Folio']]) && !f[CB_I['PDF']] && f[CB_I['Firma autoriza']] && f[CB_I['Firma autoriza 2']]) {
       try { var r = cbHacerPdf(ctx, i); if (r) pdfs.push(r); } catch (e) { Logger.log('PDF folio ' + f[CB_I['Folio']] + ': ' + e); }
     }
   }

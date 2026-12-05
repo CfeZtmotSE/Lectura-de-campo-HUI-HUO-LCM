@@ -3399,6 +3399,7 @@ setTimeout(asEnviarPendientes, 4000);
    (acciones crear / firmarB). Las acciones locales se mezclan hasta que el servidor las publica.
    ============================================================ */
 var CB_URL = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/cambios.json";
+var CB_SUP_NOM = {"9MCVM": "Alejandro I. Navarro Montes", "9EW1G": "Víctor Rendón Lira"};   // igual que CB_SUPERVISORES del servidor
 var CB_CLAVE = "cambiosHUI_v1";
 var cbPub = {generado: "", cambios: []}, cbAcc = [], cbModo = "", cbObj = null, cbFirmado = false, cbEnviando = false;
 
@@ -3447,7 +3448,7 @@ function cbTodos(){
     }
   });
   cbAcc.forEach(function(a){
-    if(a.accion === "firmarB" && por[a.id] && por[a.id].estado === "Pendiente compañero"){ por[a.id].estado = "Pendiente autorización"; por[a.id].local = true; }
+    if(a.accion === "firmarB" && por[a.id] && por[a.id].estado === "Pendiente compañero"){ por[a.id].estado = por[a.id].autorizo ? "Autorizado" : "Pendiente autorización"; por[a.id].local = true; }
   });
   cbAcc.forEach(function(a){
     if((a.accion !== "autorizar" && a.accion !== "rechazar") || !a.ids) return;
@@ -3455,13 +3456,18 @@ function cbTodos(){
       var c = por[id]; if(!c) return;
       if(c.estado === "Pendiente supervisor"){   // v45: especial autorizado primero → ahora firma el compañero
         c.local = true;
-        if(a.accion === "autorizar"){ c.estado = "Pendiente compañero"; c.autorizo = a.nom; c.fechaAut = a.ts; c.vence = new Date(Date.parse(a.ts) + 24 * 3600000).toISOString(); }
+        if(a.accion === "autorizar"){ c.estado = "Pendiente compañero"; c.autorizo = CB_SUP_NOM[a.rpe] || a.nom; c.fechaAut = a.ts; c.vence = new Date(Date.parse(a.ts) + 24 * 3600000).toISOString(); }
         else { c.estado = "Rechazado"; c.motivo = a.motivo; }
+        return;
+      }
+      var nomA = CB_SUP_NOM[a.rpe] || a.nom;
+      if(c.estado === "Autorizado"){   // 3B: segunda firma de supervisor (la del otro)
+        if(a.accion === "autorizar" && c.autorizo && !c.autorizo2 && c.autorizo !== nomA){ c.local = true; c.autorizo2 = nomA; c.fechaAut2 = a.ts; }
         return;
       }
       if(c.estado !== "Pendiente autorización") return;
       c.local = true;
-      if(a.accion === "autorizar"){ c.estado = "Autorizado"; c.autorizo = a.nom; c.fechaAut = a.ts; }
+      if(a.accion === "autorizar"){ c.estado = "Autorizado"; c.autorizo = nomA; c.fechaAut = a.ts; }
       else { c.estado = "Rechazado"; c.motivo = a.motivo; }
     });
   });
@@ -3478,7 +3484,11 @@ function cbLimpiarAcc(){
     var c = por[a.id];
     if(a.accion === "crear") return !c;
     if(a.accion === "firmarB") return !c || c.estado === "Pendiente compañero";
-    if(a.accion === "autorizar" || a.accion === "rechazar") return (a.ids || []).some(function(id){ return por[id] && (por[id].estado === "Pendiente autorización" || por[id].estado === "Pendiente supervisor"); });
+    if(a.accion === "autorizar" || a.accion === "rechazar") return (a.ids || []).some(function(id){
+      var q = por[id]; if(!q) return false;
+      if(q.estado === "Pendiente autorización" || q.estado === "Pendiente supervisor") return true;
+      return a.accion === "autorizar" && q.estado === "Autorizado" && q.autorizo && !q.autorizo2 && q.autorizo !== (CB_SUP_NOM[a.rpe] || a.nom);   // 3B: falta publicarse su 2ª firma
+    });
     return false;
   });
 }
@@ -3687,7 +3697,7 @@ function cbPintarLista(){
     return '<div class="cb-item"><span class="cb-est ' + (cls[e] || "") + '">' + e + "</span>" + (c.folio ? " · Folio " + c.folio : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
       "<br><b>" + c.A + "</b> cambia su turno " + c.tA + " del " + _cbDiaTxt(c.D) + " (asist. " + (c.nA || "—") + ") con <b>" + c.B + "</b>, quien lo cubre; <b>" + c.A + "</b> paga el turno " + c.tB + " del " + _cbDiaTxt(c.E) + " (asist. " + (c.nB || "—") + ")." +
       (c.especial ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + (e === "Pendiente supervisor" ? ". Para efectuarse debe ser autorizado por el supervisor; solo así podrá firmarlo " + c.B + "." : "") + "</span>" : "") +
-      (c.autorizo ? "<br><span class='as-nota'>Autorizó: " + c.autorizo + (c.fechaAut ? " · " + c.fechaAut : "") + "</span>" : "") +
+      (c.autorizo ? "<br><span class='as-nota'>Autorizó: " + c.autorizo + (c.fechaAut ? " · " + c.fechaAut : "") + (c.autorizo2 ? " y " + c.autorizo2 + (c.fechaAut2 ? " · " + c.fechaAut2 : "") : "") + " · Firmas de supervisor: " + (c.autorizo2 ? 2 : 1) + "/2</span>" : "") +
       (c.motivo ? "<br><span class='as-falta'>Motivo: " + c.motivo + "</span>" : "") +
       (c.pago && e === "Autorizado" ? "<br><span class='as-nota'>Pago: " + c.pago + "</span>" : "") +
       (e === "Pendiente compañero" ? '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmarB\',\'' + c.id + '\')">✍ Firmar como compañero</button>' : "") + "</div>";
@@ -3709,7 +3719,7 @@ setTimeout(cbEnviarPendientes, 5000);
   body.tab-sup #tabSupervisor{display:block;}
   #tabSupervisor{display:none; max-width:760px; margin:0 auto; padding:18px 14px 40px;}
   #tabSupervisor label, #supModal label{display:block; margin:10px 0 4px; font-size:.85rem; color:var(--muted);}
-  #tabSupervisor select, #tabSupervisor input[type=password], #tabSupervisor input[type=text], #supModal input[type=password], #supModal textarea{width:100%; padding:10px; font-size:1rem; border-radius:5px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-family:inherit;}
+  #tabSupervisor select, #tabSupervisor input[type=password], #tabSupervisor input[type=text], #supModal input[type=password], #supModal textarea, #tabSupervisor textarea{width:100%; padding:10px; font-size:1rem; border-radius:5px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-family:inherit;}
   #supFirma{width:100%; height:160px; background:#fff; border-radius:5px; touch-action:none; display:block;}
   .sup-item{display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:8px; font-size:.88rem; line-height:1.45;}
   .sup-item input[type=checkbox]{width:22px; height:22px; margin-top:2px; flex:none;}
@@ -3742,7 +3752,7 @@ setTimeout(cbEnviarPendientes, 5000);
       <button class="as-btn sec" style="padding:6px 12px;" onclick="supSalir(true)">Salir</button>
     </div>
     <div id="supAvisoLlave" class="as-err" style="display:none;">⚠ Debes volver a crear tu contraseña una vez (para poder firmar autorizaciones). Pide que marquen «Restablecer» en tu usuario, espera unos 10 minutos y créala de nuevo en esta pestaña. Mientras tanto no podrás autorizar ni rechazar.</div>
-    <h3 style="margin:12px 0 4px;">Pendientes de autorización</h3>
+    <h3 style="margin:12px 0 4px;">Pendientes de tu firma</h3>
     <div style="margin:6px 0;"><a href="javascript:void(0)" onclick="supTodos(true)" style="color:var(--accent2); font-size:.85rem;">Marcar todos</a> ·
       <a href="javascript:void(0)" onclick="supTodos(false)" style="color:var(--accent2); font-size:.85rem;">Quitar marcas</a></div>
     <div id="supLista"></div>
@@ -3752,6 +3762,11 @@ setTimeout(cbEnviarPendientes, 5000);
     </div>
     <div id="supEnvio" class="as-nota" style="margin-top:8px;"></div>
     <div id="supGenerado" class="as-nota" style="margin-top:4px;"></div>
+    <h3 style="margin:22px 0 4px;">📋 Listas de asistencia</h3>
+    <div class="as-nota">Una sola firma por semana. El PDF firmado se envía cuando firman los dos supervisores.</div>
+    <div id="supListas"></div>
+    <div id="supSemana" style="display:none; margin-top:12px;"></div>
+    <div id="supListasGen" class="as-nota" style="margin-top:6px;"></div>
   </div></div>
 </section>
 
@@ -3762,7 +3777,7 @@ setTimeout(cbEnviarPendientes, 5000);
   <label id="supLblPass">Contraseña</label>
   <input type="password" id="supPassModal" autocomplete="off">
   <div id="supBloqueFirma">
-    <label>Firma (con el dedo o el mouse) — una sola para todos los seleccionados</label>
+    <label id="supLblFirma">Firma (con el dedo o el mouse) — una sola para todos los seleccionados</label>
     <canvas id="supFirma" width="500" height="160"></canvas>
     <div style="text-align:right;"><a href="javascript:void(0)" onclick="supLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div>
   </div>
@@ -3786,10 +3801,11 @@ var supUser = null, supSel = {}, supModo = "", supFirmado = false;
 function supUsuarios(){ return asUsuarios.filter(function(u){ return u.rol === "supervisor"; }); }
 function _supErr(t){ document.getElementById("supErr").textContent = t || ""; }
 function supAbrirPestana(){
-  supUser = null; _supErr(""); supPintarLogin(); cbCargar(); cbEnviarPendientes();
+  supUser = null; _supErr(""); supPintarLogin(); cbCargar(); cbEnviarPendientes(); lisCargar(); lisEnviarPendientes();
 }
 function supSalir(forzar){
-  supUser = null; supSel = {};
+  supUser = null; supSel = {}; supLunes = "";
+  var sm = document.getElementById("supSemana"); if(sm){ sm.style.display = "none"; sm.innerHTML = ""; }
   var p = document.getElementById("supPanel"), l = document.getElementById("supLogin"); if(!p || !l) return;
   p.style.display = "none"; l.style.display = "block"; supCerrar();
   ["supPass", "supPass1", "supPass2", "supRpe"].forEach(function(i){ document.getElementById(i).value = ""; });
@@ -3855,7 +3871,12 @@ function supCrearPass(){
 
 /* ---------- lista de pendientes ---------- */
 function supPendientes(){
-  return cbTodos().filter(function(c){ var e = cbEstadoVista(c); return e === "Pendiente autorización" || e === "Pendiente supervisor"; })
+  var mi = supUser ? CB_SUP_NOM[supUser.rpe] : "";
+  return cbTodos().filter(function(c){
+    var e = cbEstadoVista(c);
+    if(e === "Autorizado") return !!(mi && c.autorizo && !c.autorizo2 && c.autorizo !== mi);   // 3B: le falta SU firma (la segunda)
+    return e === "Pendiente autorización" || e === "Pendiente supervisor";
+  })
     .sort(function(x, y){ return (x.D + x.tA) < (y.D + y.tA) ? -1 : 1; });
 }
 function supBoletaTxt(c){
@@ -3870,11 +3891,13 @@ function supPintar(){
   document.getElementById("supLista").innerHTML = lis.length ? lis.map(function(c){
     return '<div class="sup-item"><input type="checkbox" id="supC_' + c.id + '"' + (supSel[c.id] ? " checked" : "") + ' onchange="supMarcar(\'' + c.id + '\',this.checked)">' +
       '<div style="flex:1;"><b>' + c.A + "</b> ↔ <b>" + c.B + "</b>" + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
-      (c.estado === "Pendiente supervisor" ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + ". Al autorizarlo, " + c.B + " podrá firmarlo (24 h) y queda autorizado con tu firma.</span>" : "") +
+      (c.estado === "Pendiente supervisor" ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + ". Al autorizarlo, " + c.B + " podrá firmarlo (24 h) y queda autorizado con tu firma (1/2).</span>" : "") +
+      (c.estado === "Autorizado" ? "<br><span class='as-nota'>Ya lo firmó " + c.autorizo + " (1/2). Con tu firma se genera y envía el PDF.</span>" : "") +
       "<br>" + c.A + " cambia el turno " + c.tA + " del " + _cbDiaTxt(c.D) + "; " + c.B + " lo cubre y " + c.A + " paga el turno " + c.tB + " del " + _cbDiaTxt(c.E) + "." +
       '<br><a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="supDetalle(\'' + c.id + '\')">Ver detalle</a>' +
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
-  }).join("") : '<p class="as-nota">No hay cambios pendientes de autorización.</p>';
+  }).join("") : '<p class="as-nota">No hay cambios pendientes de tu firma.</p>';
+  supListasPintar();
   document.getElementById("supGenerado").textContent = cbPub.generado ? "Lista publicada: " + cbPub.generado : "Aún no se ha cargado la lista publicada.";
   supEstadoEnvio();
 }
@@ -3882,7 +3905,7 @@ function supMarcar(id, on){ if(on) supSel[id] = 1; else delete supSel[id]; }
 function supTodos(on){ supSel = {}; if(on) supPendientes().forEach(function(c){ supSel[c.id] = 1; }); supPintar(); }
 function supDetalle(id){ var e = document.getElementById("supD_" + id); e.style.display = e.style.display === "block" ? "none" : "block"; }
 function supEstadoEnvio(){
-  var n = cbAcc.filter(function(x){ return !x.env && (x.accion === "autorizar" || x.accion === "rechazar"); }).length;
+  var n = cbAcc.filter(function(x){ return !x.env && (x.accion === "autorizar" || x.accion === "rechazar"); }).length + lisAcc.filter(function(x){ return !x.env; }).length;
   var el = document.getElementById("supEnvio"); if(el) el.textContent = n ? "📨 " + n + " resolución(es) por enviar (se reintenta solo cuando haya internet)." : "";
 }
 
@@ -3899,15 +3922,32 @@ function _supFirmaPng(){ var cv = document.getElementById("supFirma"), c2 = docu
 
 /* ---------- autorizar / rechazar ---------- */
 function supIdsMarcados(){ return supPendientes().filter(function(c){ return supSel[c.id]; }).map(function(c){ return c.id; }); }
+/* rechazar: solo los que aún no tienen la primera firma de supervisor */
+function supIdsModo(modo){
+  var ids = supIdsMarcados();
+  if(modo !== "rechazar") return ids;
+  var por = {}; cbTodos().forEach(function(c){ por[c.id] = c; });
+  return ids.filter(function(id){ return por[id] && !por[id].autorizo; });
+}
 function supAbrirModal(modo){
   if(!supUser) return;
-  var ids = supIdsMarcados();
-  if(!ids.length){ alert("Marca al menos un cambio de la lista."); return; }
+  var ids = [], lista = modo === "lista";
+  if(lista){ if(!supLunes) return; }
+  else {
+    var marc = supIdsMarcados(); ids = supIdsModo(modo);
+    if(!marc.length){ alert("Marca al menos un cambio de la lista."); return; }
+    if(ids.length < marc.length){
+      alert("Los cambios que ya tienen la primera firma de supervisor no se pueden rechazar" + (ids.length ? "; se omiten." : "."));
+      if(!ids.length) return;
+    }
+  }
   supModo = modo;
-  document.getElementById("supTitulo").textContent = modo === "autorizar" ? "Autorizar " + ids.length + " cambio(s)" : "Rechazar " + ids.length + " cambio(s)";
-  document.getElementById("supResumen").textContent = modo === "autorizar" ? "Firmas en la casilla " + (SUP_ROL[supUser.rpe] || "AUTORIZA") + " de la boleta; se asigna folio y se genera el PDF."
+  document.getElementById("supTitulo").textContent = lista ? "Firmar la lista de la semana del " + _cbDiaTxt(supLunes) : modo === "autorizar" ? "Firmar " + ids.length + " cambio(s)" : "Rechazar " + ids.length + " cambio(s)";
+  document.getElementById("supResumen").textContent = lista ? "Tu firma queda en la casilla " + (LIS_ROL[supUser.rpe] === "vobo" ? "VoBo" : "REVISÓ") + " de la lista y se guardan los comentarios escritos. El PDF se envía cuando firman los dos supervisores."
+    : modo === "autorizar" ? "Tu firma queda en la casilla " + (SUP_ROL[supUser.rpe] || "AUTORIZA") + " de la boleta. Con la primera firma el cambio queda autorizado (folio); el PDF se genera y se envía cuando firman los dos supervisores."
     : "Los cambios quedan Rechazados con el motivo que escribas.";
-  document.getElementById("supBloqueFirma").style.display = modo === "autorizar" ? "block" : "none";
+  document.getElementById("supLblFirma").textContent = lista ? "Firma (con el dedo o el mouse) — una sola para toda la semana" : "Firma (con el dedo o el mouse) — una sola para todos los seleccionados";
+  document.getElementById("supBloqueFirma").style.display = modo === "rechazar" ? "none" : "block";
   document.getElementById("supBloqueMotivo").style.display = modo === "rechazar" ? "block" : "none";
   document.getElementById("supLblPass").textContent = "Contraseña de " + supUser.nom;
   document.getElementById("supPassModal").value = ""; document.getElementById("supMotivo").value = ""; document.getElementById("supModalErr").textContent = "";
@@ -3920,7 +3960,8 @@ function supConfirmar(){
   var pw = document.getElementById("supPassModal").value;
   if(!asPassOk(supUser, pw)){ err.textContent = "Contraseña incorrecta."; return; }
   if(!supUser.llave){ err.textContent = "Tu usuario aún no tiene llave: vuelve a crear tu contraseña (ver aviso en la pantalla principal)."; return; }
-  var ids = supIdsMarcados(); if(!ids.length){ err.textContent = "Ya no hay cambios pendientes marcados."; return; }
+  if(supModo === "lista"){ supConfirmarLista(pw, err); return; }
+  var ids = supIdsModo(supModo); if(!ids.length){ err.textContent = "Ya no hay cambios pendientes marcados."; return; }
   var acc = {accion: supModo, id: _cbNuevoId(), ids: ids, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), env: false};
   if(supModo === "autorizar"){
     if(!supFirmado){ err.textContent = "Falta la firma."; return; }
@@ -3934,8 +3975,111 @@ function supConfirmar(){
   cbAcc.push(acc);
   if(!_cbGuardar()){ cbAcc.pop(); err.textContent = "No se pudo guardar en esta computadora (memoria llena o bloqueada)."; return; }
   supSel = {}; supCerrar(); supPintar(); cbEnviarPendientes();
-  alert(supModo === "autorizar" ? "✔ " + ids.length + " cambio(s) autorizado(s). El folio y el PDF llegan al correo cuando el servidor los procese (hasta 10 minutos)." : "✔ " + ids.length + " cambio(s) rechazado(s).");
+  alert(supModo === "autorizar" ? "✔ " + ids.length + " firma(s) enviada(s). Con la primera firma el cambio queda autorizado; el PDF llega al correo cuando firman los dos supervisores (el servidor procesa hasta en 10 minutos)." : "✔ " + ids.length + " cambio(s) rechazado(s).");
 }
+
+/* ---------- 📋 Listas de asistencia (3B) ----------
+   Lee estado/listas.json (jsDelivr). Escribe con Web3Forms: asunto LISTA_HUI, marcador LIST64[...]FIN, acción firmarLista. */
+var LIS_URL = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/listas.json";
+var LIS_CLAVE = "listasFirmasHUI_v1", LIS_ROL = {"9MCVM": "reviso", "9EW1G": "vobo"};
+var lisPub = {generado: "", semanas: []}, lisAcc = [], lisEnviando = false, supLunes = "";
+function _lisLeer(){ try{ var t = localStorage.getItem(LIS_CLAVE); lisAcc = t ? JSON.parse(t) : []; }catch(e){ lisAcc = []; } }
+function _lisGuardar(){ try{ localStorage.setItem(LIS_CLAVE, JSON.stringify(lisAcc)); return true; }catch(e){ return false; } }
+_lisLeer();
+function lisCargar(){
+  _lisLeer();
+  fetch(LIS_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; lisLimpiar(); supListasPintar(); })
+    .catch(function(){ supListasPintar(); });
+}
+/* se descartan las firmas que el servidor ya publicó (o la semana ya se envió) */
+function lisLimpiar(){
+  var lim = Date.now() - 14 * 86400000;
+  lisAcc = lisAcc.filter(function(a){
+    if(Date.parse(a.ts) < lim) return false;
+    if(!a.env) return true;
+    var s = lisPub.semanas.filter(function(x){ return x.lunes === a.lunes; })[0];
+    if(!s || s.enviada) return false;
+    var r = s[LIS_ROL[a.rpe]];
+    return !(r && String(r.ts) >= a.ts);
+  });
+  _lisGuardar();
+}
+function lisEnviarPendientes(){
+  if(lisEnviando || modoPrueba) return;
+  var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
+  lisEnviando = true;
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v45";
+  var fd = new FormData();
+  fd.append("access_key", WEB3FORMS_KEY);
+  fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
+  fd.append("_unique", Date.now() + "-" + Math.random().toString(36).slice(2));
+  fd.append("Accion", a.accion); fd.append("Id", a.id);
+  fd.append("datos", "LIST64[" + _b64utf8(JSON.stringify(pq)) + "]FIN");
+  fetch(ENDPOINT, {method: "POST", headers: {"Accept": "application/json"}, body: fd})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.success) throw new Error(j.message || r.status); }); })
+    .then(function(){ a.env = true; a.envTs = new Date().toISOString(); delete a.firma; _lisGuardar(); lisEnviando = false; supListasPintar(); supEstadoEnvio(); lisEnviarPendientes(); })
+    .catch(function(){ lisEnviando = false; supEstadoEnvio(); });
+}
+/* semanas publicadas + lo que ya firmó este equipo y aún no se publica */
+function lisSemanas(){
+  return lisPub.semanas.map(function(s){
+    var o = {}; for(var k in s) o[k] = s[k];
+    lisAcc.forEach(function(a){ var rol = LIS_ROL[a.rpe]; if(a.lunes === s.lunes && rol && !s.enviada && !o[rol]) o[rol] = {nom: a.nom, ts: a.ts, local: true}; });
+    return o;
+  });
+}
+function lisEstadoTxt(s){
+  if(s.enviada) return "Enviada ✔";
+  var t = []; if(s.reviso) t.push("Revisó ✔"); if(s.vobo) t.push("VoBo ✔");
+  return t.length ? t.join(" · ") : "Sin firmar";
+}
+function supListasPintar(){
+  var el = document.getElementById("supListas"); if(!el || !supUser) return;
+  var sem = lisSemanas();
+  el.innerHTML = sem.length ? sem.map(function(s){
+    return '<div class="sup-item"><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br>" + lisEstadoTxt(s) +
+      ((s.reviso && s.reviso.local) || (s.vobo && s.vobo.local) ? ' <span class="as-nota">(aún sin publicar)</span>' : "") + '</div>' +
+      '<button class="as-btn sec" style="padding:6px 12px;" onclick="supSemAbrir(\'' + s.lunes + '\')">Abrir</button></div>';
+  }).join("") : '<p class="as-nota">Aún no se ha cargado la lista de semanas (revisa la conexión).</p>';
+  document.getElementById("supListasGen").textContent = lisPub.generado ? "Listas publicadas: " + lisPub.generado : "";
+}
+function supSemAbrir(l){
+  var s = lisSemanas().filter(function(x){ return x.lunes === l; })[0], box = document.getElementById("supSemana");
+  if(!s || !supUser) return;
+  supLunes = l;
+  var rol = LIS_ROL[supUser.rpe], mio = s[rol], bloq = !!s.enviada;
+  var h = '<div style="border:1px solid var(--line); border-radius:6px; padding:12px;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br><span class='as-nota'>" + lisEstadoTxt(s) + "</span>";
+  s.dias.forEach(function(d){
+    h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : d.firmas + "/6 firmas");
+    if(!d.futuro && d.faltan && d.faltan.length) h += '<br><span class="as-falta">Faltan: ' + d.faltan.join("; ") + "</span>";
+    if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : "") + "></textarea>";
+    h += "</div>";
+  });
+  h += bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
+    : '<div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
+  box.innerHTML = h + "</div>"; box.style.display = "block";
+  s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
+  box.scrollIntoView();
+}
+function supConfirmarLista(pw, err){
+  var s = lisSemanas().filter(function(x){ return x.lunes === supLunes; })[0];
+  if(!s || s.enviada){ err.textContent = "Esa semana ya se envió."; return; }
+  if(!supFirmado){ err.textContent = "Falta la firma."; return; }
+  var com = {}; s.dias.forEach(function(d){ var e = document.getElementById("supCom_" + d.fecha), t = e ? e.value.trim().slice(0, 300) : ""; if(t) com[d.fecha] = t; });
+  var acc = {accion: "firmarLista", id: _cbNuevoId(), lunes: supLunes, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), firma: _supFirmaPng(), coment: com, env: false};
+  acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
+  var previo = lisAcc.slice();
+  lisAcc = lisAcc.filter(function(a){ return a.env || a.lunes !== acc.lunes || a.rpe !== acc.rpe; });
+  lisAcc.push(acc);
+  if(!_lisGuardar()){ lisAcc = previo; err.textContent = "No se pudo guardar en esta computadora (memoria llena o bloqueada)."; return; }
+  supCerrar(); supListasPintar(); supSemAbrir(supLunes); lisEnviarPendientes(); supEstadoEnvio();
+  alert("✔ Firma de la lista enviada. El PDF llega al correo cuando firman los dos supervisores (el servidor procesa hasta en 10 minutos).");
+}
+window.addEventListener("online", lisEnviarPendientes);
+setInterval(lisEnviarPendientes, 15 * 60 * 1000);
+setInterval(function(){ if(document.body.classList.contains("tab-sup")) lisCargar(); }, 5 * 60 * 1000);
+lisCargar(); setTimeout(lisEnviarPendientes, 6000);
 </script>
 <!-- =================== FIN SUPERVISOR =================== -->
 

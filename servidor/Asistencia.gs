@@ -24,6 +24,8 @@ var AS_COLS_USR = ['RPE', 'Nombre', 'Puesto', 'Plaza', 'Rol', 'Activo', 'Restabl
                    'Puesto temporal', 'Desde', 'Hasta', 'Vacaciones del', 'Vacaciones al',  // v44 (N a R)
                    'Llave'];  // v46 (S): llave de supervisor, NUNCA se publica
 var AS_HOJA_BIT = 'Bitácora';
+var AS_HOJA_LIS = 'Listas', AS_RUTA_LISTAS = 'estado/listas.json', AS_CARPETA_LISTAS = 'LISTAS DE ASISTENCIA';   // v46 (3B)
+var AS_COLS_LIS = ['Lunes', 'Rol', 'Nombre', 'RPE', 'Firma', 'Fecha', 'Comentarios', 'Enviada'];
 var AS_TURNOS = {1: ['Nocturno', '23:00', '07:00'], 2: ['Matutino', '07:00', '15:00'], 3: ['Vespertino', '15:00', '23:00']};
 // Orden de la lista oficial (mismo que el formato impreso)
 var AS_FIJOS = [
@@ -55,7 +57,9 @@ function instalarAsistencia() {
   ScriptApp.newTrigger('procesarAsistencia').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('revisarAsistenciaDiaria').timeBased().everyDays(1).atHour(9).create();
   ScriptApp.newTrigger('correoSemanalAsistencia').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).nearMinute(30).create();
+  _lisHoja(ss);   // 3B: hoja "Listas"
   publicarUsuarios();
+  try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); }
   Logger.log('Asistencia instalada: pestañas, 3 activadores y usuarios.json publicado.');
 }
 
@@ -63,19 +67,23 @@ function instalarAsistencia() {
 function procesarAsistencia() {
   var ss = SpreadsheetApp.openById(AS_SHEET_ID);
   var etiqueta = GmailApp.getUserLabelByName('ASISTENCIA_OK') || GmailApp.createLabel('ASISTENCIA_OK');
-  var cambioUsuarios = false;
-  GmailApp.search('subject:(ASISTENCIA_HUI OR USUARIO_HUI) -label:ASISTENCIA_OK newer_than:30d', 0, 50).forEach(function (hilo) {
+  var cambioUsuarios = false, listas = [], hayAsis = false;
+  GmailApp.search('subject:(ASISTENCIA_HUI OR USUARIO_HUI OR LISTA_HUI) -label:ASISTENCIA_OK newer_than:30d', 0, 50).forEach(function (hilo) {
     hilo.getMessages().forEach(function (m) {
       var cuerpo = m.getPlainBody().replace(/\s+/g, '');
-      var a = cuerpo.match(/ASIS64\[([A-Za-z0-9+\/=]+)\]FIN/), u = cuerpo.match(/USR64\[([A-Za-z0-9+\/=]+)\]FIN/);
+      var a = cuerpo.match(/ASIS64\[([A-Za-z0-9+\/=]+)\]FIN/), u = cuerpo.match(/USR64\[([A-Za-z0-9+\/=]+)\]FIN/), l = cuerpo.match(/LIST64\[([A-Za-z0-9+\/=]+)\]FIN/);
       try {
-        if (a) _asGuardarDia(ss, JSON.parse(_asDecodificar(a[1])));
+        if (a) { _asGuardarDia(ss, JSON.parse(_asDecodificar(a[1]))); hayAsis = true; }
+        if (l) listas.push(JSON.parse(_asDecodificar(l[1])));
         if (u) cambioUsuarios = _asGuardarHuella(ss, JSON.parse(_asDecodificar(u[1]))) || cambioUsuarios;
       } catch (e) { Logger.log('No se pudo leer ' + m.getSubject() + ': ' + e); }
     });
     hilo.addLabel(etiqueta).markRead().moveToArchive();
   });
+  var cambioListas = false;
+  try { cambioListas = _lisProcesar(ss, listas); } catch (e) { Logger.log('_lisProcesar: ' + e); }   // 3B: firmas de la lista semanal
   try { procesarCambios(); } catch (e) { Logger.log('procesarCambios: ' + e); } // Cambios.gs (Fase 2B)
+  if (hayAsis || cambioListas) { try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); } }
   if (_asProcesarCambiosHoja(ss) || cambioUsuarios) publicarUsuarios();
 }
 function _asDecodificar(b64) { return Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString('UTF-8'); }
@@ -277,6 +285,7 @@ function _asAnalizar(fecha, ent) {
 /* ================= DIARIO 9:00 ================= */
 function revisarAsistenciaDiaria() {
   procesarAsistencia();
+  try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); }
   var ayer = _asMasDias(_asF(new Date()), -1);
   var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
   var ent = _asEntradasDia(ayer, datos);
@@ -301,13 +310,13 @@ function correoSemanalAsistencia() {
   enviarListaSemana(lunes);
 }
 /* También se puede correr a mano: enviarListaSemana('2026-11-30') */
-function enviarListaSemana(lunes) {
+function _asArmarSemana(lunes, ext) {
   var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
   var dias = [], resumen = [], folios = {};
   try { folios = cbMapaFolios(); } catch (e) { Logger.log('cbMapaFolios: ' + e); }   // Cambios.gs (Fase 2C)
   for (var i = 0; i < 7; i++) {
     var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent);
-    dias.push(_asHtmlDia(f, ent, a, folios));
+    dias.push(_asHtmlDia(f, ent, a, folios, ext));
     resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
   }
   var html = '<html><head><meta charset="utf-8"><style>' +
@@ -316,6 +325,10 @@ function enviarListaSemana(lunes) {
     'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
     '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:30px} img{height:28px}' +
     '</style></head><body>' + dias.join('') + '</body></html>';
+  return {html: html, resumen: resumen};
+}
+function enviarListaSemana(lunes) {
+  var arm = _asArmarSemana(lunes), html = arm.html, resumen = arm.resumen;
   var fin = _asMasDias(lunes, 6), estad = '';
   try { estad = cbTextoEstadistica(); } catch (e) { Logger.log('cbTextoEstadistica: ' + e); }   // Cambios.gs (Fase 2C)
   var pdf = Utilities.newBlob(html, 'text/html', 'lista.html').getAs('application/pdf')
@@ -328,8 +341,8 @@ function enviarListaSemana(lunes) {
     attachments: [pdf]
   });
 }
-function _asHtmlDia(fecha, ent, a, folios) {
-  folios = folios || {};
+function _asHtmlDia(fecha, ent, a, folios, ext) {
+  folios = folios || {}; ext = ext || {};
   var p = fecha.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
   var dia = Utilities.formatDate(d, _asTz(), 'EEEE, d \'de\' MMMM \'de\' yyyy');
   var nombresDia = {Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado', Sunday: 'domingo',
@@ -370,12 +383,172 @@ function _asHtmlDia(fecha, ent, a, folios) {
   var obs = [];
   if (a.faltan.length) obs.push('Faltan firmas: ' + a.faltan.join('; ') + '.');
   if (extra.length) obs.push('Otros registros: ' + extra.join('; ') + '.');
+  if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
+  var imgF = function (x) { return x ? '<div style="height:36px"><img src="' + x + '" style="height:34px"></div>' : ''; };
   return '<div class="pag"><table><tr><td colspan="6" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
     'ZONA DE TRANSMISION MONTERREY ORIENTE<br>LISTA DE ASISTENCIA DE SUBESTACION HUINALA</td></tr>' +
     '<tr><td colspan="6" style="text-align:center;font-size:13pt">' + dia + '</td></tr>' +
     '<tr><th></th><th>HORA</th><th>FIRMA DE ENTRADA</th><th>HORA</th><th>FIRMA DE SALIDA</th><th>Folio de C/E</th></tr>' + filas +
     '<tr><td colspan="6" style="font-size:7.5pt;font-style:italic"><b>OPERADOR Y/O AYUDANTE QUE NO FIRME SU ENTRADA Y SALIDA, EN LA HOJA DE ASISTENCIA Y RELATORIO SERA FALTA.</b></td></tr>' +
     '<tr><td colspan="6" style="height:55px;vertical-align:top"><b>OBSERVACIONES:</b> ' + obs.join(' ') + '</td></tr></table>' +
-    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">______________________________<br><b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
-    '<td style="border:none;text-align:center">______________________________<br><b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
+    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">' + imgF(ext.reviso) + '______________________________<br><b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
+    '<td style="border:none;text-align:center">' + imgF(ext.vobo) + '______________________________<br><b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
+}
+
+/* ============================================================================
+ * 3B — LISTA SEMANAL FIRMADA POR LOS SUPERVISORES (REVISÓ = 9MCVM, VoBo = 9EW1G)
+ * Marcador LIST64, asunto LISTA_HUI. Se procesa dentro de procesarAsistencia.
+ * El PDF se genera y se envía SOLO cuando están las dos firmas.
+ * ============================================================================ */
+function _lisHoja(ss) {
+  var h = ss.getSheetByName(AS_HOJA_LIS);
+  if (!h) {
+    h = ss.insertSheet(AS_HOJA_LIS); h.appendRow(AS_COLS_LIS); h.setFrozenRows(1);
+    ['A:A', 'F:F', 'H:H'].forEach(function (r) { h.getRange(r).setNumberFormat('@'); });
+  }
+  return h;
+}
+function _lisRol(rpe) {   // boleta SUPERVISOR = REVISÓ, AUTORIZA = VoBo
+  var sup = cbSupervisor(rpe);
+  return sup ? (sup[2] === 'SUPERVISOR' ? 'REVISO' : 'VOBO') : '';
+}
+function _lisLunesOk(l) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(l || ''));
+  return !!m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() === 1;
+}
+function _lisJson(x) { try { var o = JSON.parse(String(x || '{}')); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+/* Une los comentarios de los dos supervisores por día: sin repetir (si uno contiene al otro queda el más largo) */
+function _lisMezclar(c1, c2) {
+  var out = {};
+  [c1 || {}, c2 || {}].forEach(function (c) {
+    Object.keys(c).forEach(function (d) {
+      var t = String(c[d] || '').trim(); if (!t) return;
+      var p = out[d];
+      if (!p) out[d] = t;
+      else if (p.indexOf(t) >= 0) return;
+      else if (t.indexOf(p) >= 0) out[d] = t;
+      else out[d] = p + ' / ' + t;
+    });
+  });
+  return out;
+}
+/* Aplica las firmas recibidas y envía las semanas completas. Devuelve true si cambió algo */
+function _lisProcesar(ss, acciones) {
+  var h = _lisHoja(ss), hubo = false, avisos = [];
+  acciones.sort(function (x, y) { return String(x.ts || '').localeCompare(String(y.ts || '')); });
+  var usr = acciones.length ? ss.getSheetByName(AS_HOJA_USR).getDataRange().getValues() : null;
+  acciones.forEach(function (a) {
+    try {
+      var r = _lisFirmar(h, a, usr);
+      if (r === true) hubo = true; else if (r) avisos.push((a.lunes || '?') + ' ' + (a.rpe || '?') + ': ' + r);
+    } catch (e) { avisos.push((a.lunes || '?') + ': error ' + e); }
+  });
+  if (avisos.length) MailApp.sendEmail(AS_CORREO, 'LISTAS HUI: se descartaron ' + avisos.length + ' firma(s)', 'No se aplicaron:\n\n- ' + avisos.join('\n- '));
+  if (_lisEnviarPendientes(ss, h)) hubo = true;
+  return hubo;
+}
+/* true si se guardó; texto si se descartó */
+function _lisFirmar(h, a, usr) {
+  if (a.accion !== 'firmarLista') return 'acción desconocida';
+  var rol = _lisRol(a.rpe), sup = cbSupervisor(a.rpe);
+  if (!rol) return 'quien firma no es supervisor de la lista';
+  if (!_supVerificar(a, usr)) return 'firma RECHAZADA por el servidor (llave/prueba)';
+  if (!_lisLunesOk(a.lunes)) return 'la semana no empieza en lunes';
+  if (String(a.firma || '').indexOf('data:image/png;base64,') !== 0) return 'falta la firma';
+  var ts = Date.parse(a.ts);
+  if (isNaN(ts)) return 'fecha de firma inválida';
+  var v = h.getDataRange().getValues(), fila = 0;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]) !== a.lunes) continue;
+    if (v[i][7]) return 'la semana ya se envió (bloqueada)';
+    if (String(v[i][1]) === rol) fila = i + 1;
+  }
+  if (fila && Date.parse(String(v[fila - 1][5])) >= ts) return 'firma anterior a la ya guardada (se ignora)';
+  var validas = {}; for (var k = 0; k < 7; k++) validas[_asMasDias(a.lunes, k)] = 1;
+  var com = {};
+  Object.keys(a.coment || {}).forEach(function (d) {
+    var t = String((a.coment || {})[d] || '').trim().slice(0, 300);
+    if (validas[d] && t) com[d] = t;
+  });
+  var row = [a.lunes, rol, sup[1], String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), ''];
+  if (fila) h.getRange(fila, 1, 1, row.length).setValues([row]); else h.appendRow(row);
+  return true;
+}
+/* Semanas con REVISO y VOBO que aún no se han enviado: PDF + Drive + correo */
+function _lisEnviarPendientes(ss, h) {
+  var v = h.getDataRange().getValues(), por = {}, hubo = false;
+  for (var i = 1; i < v.length; i++) {
+    var l = String(v[i][0]); if (!l) continue;
+    por[l] = por[l] || {};
+    por[l][String(v[i][1])] = {fila: i + 1, firma: String(v[i][4]), coment: _lisJson(v[i][6]), enviada: v[i][7]};
+  }
+  Object.keys(por).sort().forEach(function (l) {
+    var w = por[l];
+    if (!w.REVISO || !w.VOBO || w.REVISO.enviada || w.VOBO.enviada) return;
+    try { _lisEnviar(h, l, w); hubo = true; } catch (e) { Logger.log('Lista ' + l + ': ' + e); }
+  });
+  return hubo;
+}
+function _lisEnviar(h, lunes, w) {
+  var arm = _asArmarSemana(lunes, {reviso: w.REVISO.firma, vobo: w.VOBO.firma, coment: _lisMezclar(w.REVISO.coment, w.VOBO.coment)});
+  var fin = _asMasDias(lunes, 6), p = lunes.split('-');
+  var pdf = Utilities.newBlob(arm.html, 'text/html', 'lista.html').getAs('application/pdf')
+    .setName('Lista de asistencia HUI firmada ' + lunes + ' a ' + fin + '.pdf');
+  var raiz = DriveApp.getFolderById(CB_CARPETA_PDFS);   // Cambios.gs: misma carpeta raíz
+  var url = cbSubcarpeta(cbSubcarpeta(cbSubcarpeta(raiz, AS_CARPETA_LISTAS), p[0]), p[1] + ' - ' + CB_MESES[+p[1] - 1]).createFile(pdf).getUrl();
+  MailApp.sendEmail({
+    to: AS_CORREO,
+    subject: 'Lista de asistencia HUI firmada — semana del ' + lunes + ' al ' + fin,
+    body: 'Lista de asistencia de la S.E. Huinalá, semana del ' + lunes + ' al ' + fin + ', firmada por los dos supervisores.\n\n' +
+          arm.resumen.join('\n') + '\n\nQueda en Drive: ' + AS_CARPETA_LISTAS + ' / año / mes.\n' + url,
+    attachments: [pdf]
+  });
+  var marca = new Date().toISOString();
+  h.getRange(w.REVISO.fila, 8).setValue(marca); h.getRange(w.VOBO.fila, 8).setValue(marca);
+  w.REVISO.enviada = w.VOBO.enviada = marca;
+}
+
+/* ---------- estado/listas.json: últimas 12 semanas, SIN firmas ---------- */
+function _lisConstruirJson(ss, ahoraMs) {
+  var datos = ss.getSheetByName(AS_HOJA).getDataRange().getValues(), L = _lisHoja(ss).getDataRange().getValues();
+  var hoy = _asF(new Date(ahoraMs || Date.now())), p = hoy.split('-'), dow = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay();
+  var lunesEsta = _asMasDias(hoy, dow === 0 ? -6 : 1 - dow), semanas = [];
+  for (var k = 0; k < 12; k++) {
+    var lunes = _asMasDias(lunesEsta, -7 * k), dias = [], rows = {};
+    for (var j = 1; j < L.length; j++) { if (String(L[j][0]) === lunes) rows[String(L[j][1])] = L[j]; }
+    for (var d = 0; d < 7; d++) {
+      var f = _asMasDias(lunes, d);
+      if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
+      var an = _asAnalizar(f, _asEntradasDia(f, datos));
+      dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan});
+    }
+    var q = function (r) { return r ? {nom: String(r[2]), ts: String(r[5])} : null; };
+    var R = rows.REVISO, V = rows.VOBO;
+    semanas.push({lunes: lunes, dias: dias, reviso: q(R), vobo: q(V),
+      coment: _lisMezclar(R ? _lisJson(R[6]) : {}, V ? _lisJson(V[6]) : {}), enviada: !!((R && R[7]) || (V && V[7]))});
+  }
+  return {generado: new Date(ahoraMs || Date.now()).toISOString(), semanas: semanas};
+}
+function publicarListas() {
+  var json = JSON.stringify(_lisConstruirJson(SpreadsheetApp.openById(AS_SHEET_ID)), null, 1);
+  return _asPublicarJson(AS_RUTA_LISTAS, json, 'Listas de asistencia actualizadas');
+}
+function _asPublicarJson(ruta, json, mensaje) {
+  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('Falta GITHUB_TOKEN en Propiedades del script.');
+  var url = 'https://api.github.com/repos/' + AS_REPO + '/contents/' + ruta;
+  var cab = {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'};
+  var r = UrlFetchApp.fetch(url, {headers: cab, muteHttpExceptions: true}), sha = null;
+  if (r.getResponseCode() === 200) {
+    var actual = JSON.parse(r.getContentText());
+    sha = actual.sha;
+    var previo = _asDecodificar(String(actual.content).replace(/\s/g, ''));
+    if (previo.replace(/"generado": ?"[^"]*"/, '') === json.replace(/"generado": ?"[^"]*"/, '')) return false;   // sin cambios
+  }
+  var cuerpo = {message: mensaje, content: Utilities.base64Encode(json, Utilities.Charset.UTF_8)};
+  if (sha) cuerpo.sha = sha;
+  var w = UrlFetchApp.fetch(url, {method: 'put', headers: cab, contentType: 'application/json', payload: JSON.stringify(cuerpo), muteHttpExceptions: true});
+  if (w.getResponseCode() >= 300) throw new Error('GitHub respondió ' + w.getResponseCode() + ': ' + w.getContentText().slice(0, 200));
+  UrlFetchApp.fetch('https://purge.jsdelivr.net/gh/' + AS_REPO + '@main/' + ruta, {muteHttpExceptions: true});
+  return true;
 }
