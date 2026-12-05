@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-05T02:07:01.174Z",
+ "generado": "2026-12-05T17:27:03.368Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -47,7 +47,10 @@
    "rpe": "9B1MK",
    "nom": "Jorge A. Tijerina Llera",
    "pue": "Operador",
-   "rol": "operador"
+   "rol": "operador",
+   "salt": "0c613bd9b44f380a1fe5c976c8233adf",
+   "hash": "f2dad3f49ece933a24b4fd4e502575e49a23159886bc7fc252d21507535d30ca",
+   "it": 20000
   },
   {
    "rpe": "9MCML",
