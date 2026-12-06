@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-05T21:29:12.338Z",
+ "generado": "2026-12-06T13:09:16.933Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -21,7 +21,11 @@
    "activo": true,
    "conPass": true,
    "fechaPass": "2026-12-05",
-   "ultAsis": null,
+   "ultAsis": {
+    "fecha": "2026-12-05",
+    "turno": "Vespertino",
+    "equipo": "otro equipo"
+   },
    "cambiosMes": 0,
    "rechazos": 0
   },
@@ -58,9 +62,9 @@
    "conPass": true,
    "fechaPass": "2026-12-04",
    "ultAsis": {
-    "fecha": "2026-12-04",
+    "fecha": "2026-12-05",
     "turno": "Vespertino",
-    "equipo": ""
+    "equipo": "otro equipo"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -89,7 +93,11 @@
    "activo": true,
    "conPass": true,
    "fechaPass": "2026-12-05",
-   "ultAsis": null,
+   "ultAsis": {
+    "fecha": "2026-12-05",
+    "turno": "Matutino",
+    "equipo": "otro equipo"
+   },
    "cambiosMes": 0,
    "rechazos": 0
   },
@@ -101,7 +109,11 @@
    "activo": true,
    "conPass": true,
    "fechaPass": "2026-12-05",
-   "ultAsis": null,
+   "ultAsis": {
+    "fecha": "2026-12-05",
+    "turno": "Matutino",
+    "equipo": "otro equipo"
+   },
    "cambiosMes": 0,
    "rechazos": 0
   },
