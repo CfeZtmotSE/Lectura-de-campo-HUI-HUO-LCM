@@ -1,11 +1,14 @@
 {
- "generado": "2026-12-05T21:29:09.435Z",
+ "generado": "2026-12-06T22:39:11.264Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
    "nom": "Juan Eduardo Hernández Aguilar",
    "pue": "Operador",
-   "rol": "operador"
+   "rol": "operador",
+   "salt": "5e02d73ce2c7a2291c63915adc5ba199",
+   "hash": "90ed98cdbb38caf5b93163e7affca892eef62f5c0420a5f37c30f7ffbba5272c",
+   "it": 20000
   },
   {
    "rpe": "9B1WX",
