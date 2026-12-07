@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T05:09:14.171Z",
+ "generado": "2026-12-07T05:10:00.659Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -123,8 +123,8 @@
    "pue": "Supervisor",
    "rol": "supervisor",
    "activo": true,
-   "conPass": true,
-   "fechaPass": "2026-12-06",
+   "conPass": false,
+   "fechaPass": "",
    "ultAsis": null,
    "cambiosMes": 0,
    "rechazos": 0
