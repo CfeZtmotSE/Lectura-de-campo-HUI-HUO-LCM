@@ -2954,7 +2954,9 @@ var AS_URL_USUARIOS = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-H
 /* v47: los JSON de estado se leen primero directo de GitHub (jsDelivr a veces se queda con una copia vieja); jsDelivr queda de respaldo */
 function estFetch(url){
   var raw = url.replace("https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/", "https://raw.githubusercontent.com/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM/main/") + "?t=" + Date.now();
-  return fetch(raw, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r; })
+  /* v49: en la red de CFE GitHub puede estar bloqueado (o devolver una página de bloqueo): solo vale si es JSON válido */
+  return fetch(raw, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function(t){ JSON.parse(t); return new Response(t, {status: 200, headers: {"Content-Type": "application/json"}}); })
     .catch(function(){ return fetch(url, {cache: "no-store"}); });
 }
 var AS_CLAVE = "asistenciaHUI_v1", AS_CLAVE_USR = "usuariosHUI_v1";
