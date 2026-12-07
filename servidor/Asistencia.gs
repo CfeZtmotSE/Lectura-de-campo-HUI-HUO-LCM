@@ -715,15 +715,23 @@ function _asPublicarJson(ruta, json, mensaje) {
 }
 
 /* ---------- Vista previa de la lista (NO envía correo ni marca nada) ----------
- * vistaPreviaLista()            -> semana actual (desde el lunes)
+ * vistaPreviaLista()             -> semana actual (desde el lunes)
  * vistaPreviaLista('2026-11-30') -> la semana de ese lunes
  * Usa las firmas de supervisor que ya existan en la hoja Listas. Guarda el PDF en
- * Drive: LISTAS DE ASISTENCIA / VISTA PREVIA y escribe el enlace en el registro.  */
+ * Drive: LISTAS DE ASISTENCIA / VISTA PREVIA (reemplaza el de la misma semana).
+ * vistasPreviasDiarias(): semana actual y anterior; borra las vistas previas de otras semanas.
+ * instalarVistaPrevia(): ejecutar UNA vez; crea el trigger diario (8:00).
+ * La PC de Alejandro copia esa carpeta a OneDrive CFE (OPERADORES HUI\LISTAS DE ASISTENCIA). */
+function _vpCarpeta() {
+  return cbSubcarpeta(cbSubcarpeta(DriveApp.getFolderById(CB_CARPETA_PDFS), AS_CARPETA_LISTAS), 'VISTA PREVIA');
+}
+function _vpNombre(lunes) { return 'VISTA PREVIA Lista HUI ' + lunes + ' a ' + _asMasDias(lunes, 6) + '.pdf'; }
+function _vpLunes(semanasAtras) {
+  var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * (semanasAtras || 0));
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
 function vistaPreviaLista(lunes) {
-  if (!lunes || typeof lunes !== 'string') {
-    var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    lunes = Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  }
+  if (!lunes || typeof lunes !== 'string') lunes = _vpLunes(0);
   var ext = {}, h = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_LIS);
   if (h) {
     var v = h.getDataRange().getValues(), w = {};
@@ -731,11 +739,22 @@ function vistaPreviaLista(lunes) {
     ext = {reviso: w.REVISO ? w.REVISO.firma : '', vobo: w.VOBO ? w.VOBO.firma : '',
            coment: _lisMezclar(w.REVISO ? w.REVISO.coment : {}, w.VOBO ? w.VOBO.coment : {})};
   }
-  var arm = _asArmarSemana(lunes, ext), fin = _asMasDias(lunes, 6);
-  var pdf = Utilities.newBlob(arm.html, 'text/html', 'lista.html').getAs('application/pdf')
-    .setName('VISTA PREVIA Lista HUI ' + lunes + ' a ' + fin + '.pdf');
-  var raiz = DriveApp.getFolderById(CB_CARPETA_PDFS);
-  var url = cbSubcarpeta(cbSubcarpeta(raiz, AS_CARPETA_LISTAS), 'VISTA PREVIA').createFile(pdf).getUrl();
-  Logger.log('Vista previa ' + lunes + ' a ' + fin + ':\n' + arm.resumen.join('\n') + '\n' + url);
+  var arm = _asArmarSemana(lunes, ext), nombre = _vpNombre(lunes), car = _vpCarpeta();
+  var pdf = Utilities.newBlob(arm.html, 'text/html', 'lista.html').getAs('application/pdf').setName(nombre);
+  var it = car.getFilesByName(nombre); while (it.hasNext()) it.next().setTrashed(true);
+  var url = car.createFile(pdf).getUrl();
+  Logger.log('Vista previa ' + nombre + ':\n' + arm.resumen.join('\n') + '\n' + url);
   return url;
+}
+function vistasPreviasDiarias() {
+  var semanas = [_vpLunes(1), _vpLunes(0)], validos = {};
+  semanas.forEach(function (l) { validos[_vpNombre(l)] = 1; });
+  var it = _vpCarpeta().getFiles();
+  while (it.hasNext()) { var f = it.next(); if (!validos[f.getName()]) f.setTrashed(true); }
+  semanas.forEach(function (l) { try { vistaPreviaLista(l); } catch (e) { Logger.log('Vista previa ' + l + ': ' + e); } });
+}
+function instalarVistaPrevia() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'vistasPreviasDiarias') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('vistasPreviasDiarias').timeBased().everyDays(1).atHour(8).create();
+  vistasPreviasDiarias();
 }
