@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v46</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v47</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v46">
+    <input type="hidden" name="_app_version" value="v47">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2951,6 +2951,12 @@ async function generarPDF(datos){
      (el día anterior completo) cuando ya pasaron las 7:00 del día siguiente.
    ============================================================ */
 var AS_URL_USUARIOS = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/usuarios.json";
+/* v47: los JSON de estado se leen primero directo de GitHub (jsDelivr a veces se queda con una copia vieja); jsDelivr queda de respaldo */
+function estFetch(url){
+  var raw = url.replace("https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/", "https://raw.githubusercontent.com/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM/main/") + "?t=" + Date.now();
+  return fetch(raw, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r; })
+    .catch(function(){ return fetch(url, {cache: "no-store"}); });
+}
 var AS_CLAVE = "asistenciaHUI_v1", AS_CLAVE_USR = "usuariosHUI_v1";
 var AS_TURNOS = {1: {n: "Nocturno", h: "23:00 a 07:00", ini: "23:00", fin: "07:00"},
                  2: {n: "Matutino", h: "07:00 a 15:00", ini: "07:00", fin: "15:00"},
@@ -3062,7 +3068,7 @@ function asNumDia(ciclo, idx){ var c = ciclo.charAt(idx), n = 1; while(n < 20 &&
 var asEquiposPub = [], CARGAS = {usr: 0, cb: 0, lis: 0, pan: 0};
 function asCargarUsuarios(){
   try{ var c = localStorage.getItem(AS_CLAVE_USR); if(c){ var cj = JSON.parse(c); asUsuarios = cj.usuarios || []; asEquiposPub = cj.equipos || []; } }catch(e){} _asAplicarNuevas();
-  fetch(AS_URL_USUARIOS, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  estFetch(AS_URL_USUARIOS).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){ asUsuarios = j.usuarios || []; asEquiposPub = j.equipos || []; CARGAS.usr = Date.now(); _asAplicarNuevas(); try{ localStorage.setItem(AS_CLAVE_USR, JSON.stringify(j)); }catch(e){} asPintar(); if(typeof supPanelPintar === "function") supPanelPintar(); })
     .catch(function(){ asPintar(); });
 }
@@ -3396,7 +3402,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v46", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v47", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3582,7 +3588,7 @@ function cbLimpiarAcc(){
 /* ---------- lectura de estado/cambios.json ---------- */
 function cbCargar(){
   _cbLeer(); cbLimpiarAcc();
-  fetch(CB_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  estFetch(CB_URL).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){ cbPub = {generado: j.generado || "", cambios: j.cambios || []}; CARGAS.cb = Date.now(); cbLimpiarAcc(); _cbGuardar(); cbRefrescar(); })
     .catch(function(){ cbRefrescar(); });
 }
@@ -3745,7 +3751,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v46";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v47";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4084,7 +4090,7 @@ function _lisGuardar(){ try{ localStorage.setItem(LIS_CLAVE, JSON.stringify(lisA
 _lisLeer();
 function lisCargar(){
   _lisLeer();
-  fetch(LIS_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  estFetch(LIS_URL).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); })
     .catch(function(){ supListasPintar(); });
 }
@@ -4105,7 +4111,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v46";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v47";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4179,7 +4185,7 @@ var PAN_URL = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-L
 var panPub = {generado: "", usuarios: [], equipos: [], bitacora: []}, supAdm = null;
 function _panEsc(t){ return String(t === undefined || t === null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function panCargar(){
-  fetch(PAN_URL, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  estFetch(PAN_URL).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){ panPub = {generado: j.generado || "", usuarios: j.usuarios || [], equipos: j.equipos || [], bitacora: j.bitacora || []}; CARGAS.pan = Date.now(); supPanelPintar(); })
     .catch(function(){ supPanelPintar(); });
 }
