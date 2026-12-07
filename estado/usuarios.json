@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T14:52:43.025Z",
+ "generado": "2026-12-07T22:39:12.791Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -23,7 +23,10 @@
    "rpe": "9B1LR",
    "nom": "Juan José Colín Ayala",
    "pue": "Operador",
-   "rol": "operador"
+   "rol": "operador",
+   "salt": "29ad8f4b18823a7a9cb7cdfcd1ada462",
+   "hash": "68663d48f8c56c6b8b4cbc6c007ea6dc261a33a07de38b157bbbf8e6004b542d",
+   "it": 20000
   },
   {
    "rpe": "9MCTE",
