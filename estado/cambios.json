@@ -1,4 +1,53 @@
 {
- "generado": "2026-12-05T00:36:17.653Z",
- "cambios": []
+ "generado": "2026-12-07T05:39:12.909Z",
+ "cambios": [
+  {
+   "id": "Cmxcu8bqxjmf6x",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-07T05:36:38.265Z",
+   "vence": "2026-12-08T21:00:00.000Z",
+   "D": "2026-12-08T06:00:00.000Z",
+   "tA": 3,
+   "nA": 4,
+   "A": "Juan Eduardo Hernández Aguilar",
+   "rpeA": "9B1T6",
+   "E": "2026-12-15T06:00:00.000Z",
+   "tB": 3,
+   "nB": 1,
+   "B": "Miguel Fraga Soto",
+   "rpeB": "9B1TP",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08"
+  },
+  {
+   "id": "Cmxcubowco8709",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-07T05:39:15.275Z",
+   "vence": "2026-12-08T21:00:00.000Z",
+   "D": "2026-12-08T06:00:00.000Z",
+   "tA": 3,
+   "nA": 4,
+   "A": "Juan Eduardo Hernández Aguilar",
+   "rpeA": "9B1T6",
+   "E": "2026-12-10T06:00:00.000Z",
+   "tB": 3,
+   "nB": 1,
+   "B": "Jorge A. Tijerina Llera",
+   "rpeB": "9B1MK",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "Juan Eduardo Hernández Aguilar no tiene turno propio pegado al del día 2026-12-10"
+  }
+ ]
 }
