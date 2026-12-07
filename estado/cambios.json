@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T14:09:10.016Z",
+ "generado": "2026-12-07T14:52:40.137Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
@@ -27,8 +27,8 @@
   },
   {
    "id": "Cmxcubowco8709",
-   "folio": "",
-   "estado": "Pendiente compañero",
+   "folio": "0001",
+   "estado": "Autorizado",
    "creado": "2026-12-07T05:39:15.275Z",
    "vence": "2026-12-08T14:08:19.954Z",
    "D": "2026-12-08T06:00:00.000Z",
