@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-06T22:39:11.264Z",
+ "generado": "2026-12-07T04:59:09.893Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -71,19 +71,13 @@
    "rpe": "9MCVM",
    "nom": "Alejandro I. Navarro Montes",
    "pue": "Supervisor",
-   "rol": "supervisor",
-   "salt": "9a081cf15268a0a0e69d3d461d7daf1c",
-   "hash": "280395951f040bd62ee246184f7e4e3382f596f0e4dc650ccb431f867bc7a078",
-   "it": 20000
+   "rol": "supervisor"
   },
   {
    "rpe": "9EW1G",
    "nom": "Víctor Rendón Lira",
    "pue": "Supervisor",
-   "rol": "supervisor",
-   "salt": "48749259a80ab0ba4dad5753faea9af2",
-   "hash": "db52fe7157c817781ab3587cad32976749214bc2435f0a121dd44eacf0e10764",
-   "it": 20000
+   "rol": "supervisor"
   }
  ],
  "equipos": []
