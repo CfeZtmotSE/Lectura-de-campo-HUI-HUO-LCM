@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T06:29:15.447Z",
+ "generado": "2026-12-07T12:39:16.929Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -10,7 +10,7 @@
    "conPass": true,
    "fechaPass": "2026-12-06",
    "ultAsis": null,
-   "cambiosMes": 2,
+   "cambiosMes": 3,
    "rechazos": 0
   },
   {
