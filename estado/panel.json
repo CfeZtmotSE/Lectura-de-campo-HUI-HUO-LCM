@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T14:49:20.102Z",
+ "generado": "2026-12-07T14:52:47.108Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -142,7 +142,15 @@
    "rechazos": 0
   }
  ],
- "equipos": [],
+ "equipos": [
+  {
+   "id": "d9a5c0b3f6ca",
+   "nombre": "Computadora de operadores",
+   "por": "Alejandro I. Navarro Montes",
+   "fecha": "2026-12-07T14:52:36.779Z",
+   "activo": true
+  }
+ ],
  "bitacora": [
   {
    "fecha": "2026-12-07 07:59",
