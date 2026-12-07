@@ -235,7 +235,7 @@ function _asCanon(a) {
 }
 function _asPrueba(llaveHex, a) {
   var k = []; for (var i = 0; i < llaveHex.length; i += 2) { var b = parseInt(llaveHex.substr(i, 2), 16); k.push(b > 127 ? b - 256 : b); }
-  return _asHex(Utilities.computeHmacSha256Signature(_asCanon(a), k));   // el texto se firma como UTF-8
+  return _asHex(Utilities.computeHmacSha256Signature(Utilities.newBlob(_asCanon(a)).getBytes(), k));   // el texto se firma como UTF-8 (bytes, bytes)
 }
 /* true si a.rpe es supervisor activo, tiene llave y a.prueba coincide. Si no: Bitácora + correo. usr = filas de Usuarios (opcional) */
 function _supVerificar(a, usr) {
