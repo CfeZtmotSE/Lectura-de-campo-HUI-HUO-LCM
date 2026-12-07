@@ -76,7 +76,7 @@ function procesarCambios() {
     });
   });
   // crear antes que firmarB (los correos llegan en cualquier orden); dentro de cada tipo, por ts
-  var peso = {crear: 0, firmarB: 1, autorizar: 2, rechazar: 2};
+  var peso = {crear: 0, firmarB: 1, autorizar: 2, rechazar: 2, cancelar: 3};
   acciones.sort(function (x, y) {
     var px = peso[x.a.accion] === undefined ? 9 : peso[x.a.accion], py = peso[y.a.accion] === undefined ? 9 : peso[y.a.accion];
     return px - py || String(x.a.ts || '').localeCompare(String(y.a.ts || ''));
@@ -122,6 +122,7 @@ function cbAplicarAccion(ctx, a) {
   if (a.accion === 'firmarB') return cbFirmarB(ctx, a);
   if (a.accion === 'autorizar') return cbAutorizar(ctx, a);
   if (a.accion === 'rechazar') return cbRechazar(ctx, a);
+  if (a.accion === 'cancelar') return cbCancelar(ctx, a);   // v49
   return {msg: 'acción desconocida'};
 }
 
@@ -237,7 +238,8 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial')});
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'),
+      pdfNom: g('PDF') ? cbPdfNombre(cbFilaACambio(f)) : '', pdfCarp: g('PDF') ? cbPdfCarpeta(g('Creado') || g('Fecha aut.')) : ''});   // v49: solo nombre y carpeta, nunca el enlace
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
   return {generado: new Date(ahoraMs || Date.now()).toISOString(), cambios: lista};
@@ -438,13 +440,42 @@ function cbHacerPdf(ctx, i) {
   fir[cbRolFirmaPorNombre(f[CB_I['Autorizó']])] = f[CB_I['Firma autoriza']];          // cada firma en su casilla (3B: las 2)
   fir[cbRolFirmaPorNombre(f[CB_I['Autorizó 2']])] = f[CB_I['Firma autoriza 2']];
   var blob = Utilities.newBlob(cbHtmlBoleta(c, fir), 'text/html', 'boleta.html').getAs('application/pdf')
-    .setName('Boleta cambio economico ' + c.folio + ' - ' + c.A + ' y ' + c.B + '.pdf');
+    .setName(cbPdfNombre(c));
   var url = cbGuardarEnDrive(blob, c.creado || c.fechaAut);
   ctx.h.getRange(i + 1, CB_I['PDF'] + 1).setValue(url);
   f[CB_I['PDF']] = url;
   return {blob: blob, url: url, c: c};
 }
 
+function cbPdfNombre(c) { return 'Boleta cambio economico ' + c.folio + ' - ' + c.A + ' y ' + c.B + '.pdf'; }
+function cbPdfCarpeta(fechaIso) {   // misma ruta que cbGuardarEnDrive (la PC de Alejandro la copia a OneDrive CFE)
+  var p = cbFechaTxt(fechaIso).split('/').reverse();
+  if (p.length !== 3) p = _asF(new Date()).split('-');
+  return 'CAMBIOS ECONOMICOS/' + p[0] + '/' + p[1] + ' - ' + CB_MESES[+p[1] - 1];
+}
+/* v49: un supervisor cancela un cambio (por error al capturarlo). Queda en la hoja como 'Cancelado' con quién, cuándo y motivo. */
+function cbCancelar(ctx, a) {
+  var sup = cbSupervisor(a.rpe), u = cbUsuario(ctx, a.rpe);
+  if (!sup || !u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien cancela no es supervisor activo: ' + a.rpe};
+  if (!_supVerificar(a, ctx.usr)) return {msg: 'cancelación RECHAZADA por el servidor (llave/prueba): ' + a.rpe};
+  var motivo = String(a.motivo || '').trim().slice(0, 300);
+  if (!motivo) return {msg: 'falta el motivo de la cancelación'};
+  if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};
+  var pend = [], hubo = false, quien = sup || a.nom || a.rpe;
+  a.ids.forEach(function (id) {
+    var i = ctx.por[String(id)];
+    if (i === undefined) { pend.push(id); return; }
+    var f = ctx.v[i], est = f[CB_I['Estado']];
+    if (est === 'Cancelado') return;
+    var txt = 'Cancelado por ' + quien + ' (' + _asF(new Date()) + ', estaba: ' + est + '): ' + motivo;
+    ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Cancelado');
+    ctx.h.getRange(i + 1, CB_I['Motivo rechazo'] + 1).setValue(txt);
+    f[CB_I['Estado']] = 'Cancelado'; f[CB_I['Motivo rechazo']] = txt; hubo = true;
+  });
+  var res = {cambio: hubo};
+  if (pend.length) res.espera = true;
+  return res;
+}
 function cbSubcarpeta(padre, nombre) {
   var it = padre.getFoldersByName(nombre);
   return it.hasNext() ? it.next() : padre.createFolder(nombre);
