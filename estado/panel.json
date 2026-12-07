@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T12:39:16.929Z",
+ "generado": "2026-12-07T12:49:14.491Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -144,6 +144,12 @@
  ],
  "equipos": [],
  "bitacora": [
+  {
+   "fecha": "2026-12-07 06:49",
+   "tipo": "autorizar",
+   "rpe": "9MCVM",
+   "detalle": "error al verificar: Exception: Los parámetros (String,number[]) no coinciden con la firma del método para Utilities.computeHmacSha256Signature. · id Cmxd9flfw3qs3j"
+  },
   {
    "fecha": "2026-12-07 00:29",
    "tipo": "autorizar",
