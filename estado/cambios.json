@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T05:39:12.909Z",
+ "generado": "2026-12-07T12:39:13.636Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
@@ -48,6 +48,30 @@
    "motivo": "",
    "pago": "Pendiente",
    "especial": "Juan Eduardo Hernández Aguilar no tiene turno propio pegado al del día 2026-12-10"
+  },
+  {
+   "id": "Cmxd978m7koc2b",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-07T12:35:41.790Z",
+   "vence": "2026-12-08T21:00:00.000Z",
+   "D": "2026-12-08T06:00:00.000Z",
+   "tA": 3,
+   "nA": 4,
+   "A": "Juan Eduardo Hernández Aguilar",
+   "rpeA": "9B1T6",
+   "E": "2026-12-15T06:00:00.000Z",
+   "tB": 3,
+   "nB": 1,
+   "B": "Miguel Fraga Soto",
+   "rpeB": "9B1TP",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08"
   }
  ]
 }
