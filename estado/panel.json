@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T04:59:12.855Z",
+ "generado": "2026-12-07T05:09:14.171Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -123,8 +123,8 @@
    "pue": "Supervisor",
    "rol": "supervisor",
    "activo": true,
-   "conPass": false,
-   "fechaPass": "",
+   "conPass": true,
+   "fechaPass": "2026-12-06",
    "ultAsis": null,
    "cambiosMes": 0,
    "rechazos": 0
@@ -143,5 +143,12 @@
   }
  ],
  "equipos": [],
- "bitacora": []
+ "bitacora": [
+  {
+   "fecha": "2026-12-06 23:09",
+   "tipo": "admin",
+   "rpe": "9MCVM",
+   "detalle": "error al verificar: Exception: Los parámetros (String,number[]) no coinciden con la firma del método para Utilities.computeHmacSha256Signature. · id Cmxct75dr5tc7h"
+  }
+ ]
 }
