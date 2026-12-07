@@ -1,6 +1,63 @@
 {
- "generado": "2026-12-06T13:09:13.796Z",
+ "generado": "2026-12-07T15:38:39.401Z",
  "semanas": [
+  {
+   "lunes": "2026-12-07",
+   "dias": [
+    {
+     "fecha": "2026-12-07",
+     "firmas": 0,
+     "faltan": [
+      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
+      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
+      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
+      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)",
+      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
+      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)"
+     ]
+    },
+    {
+     "fecha": "2026-12-08",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-09",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-10",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-11",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-12",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-13",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    }
+   ],
+   "reviso": null,
+   "vobo": null,
+   "coment": {},
+   "enviada": false
+  },
   {
    "lunes": "2026-11-30",
    "dias": [
@@ -997,99 +1054,6 @@
     },
     {
      "fecha": "2026-09-27",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    }
-   ],
-   "reviso": null,
-   "vobo": null,
-   "coment": {},
-   "enviada": false
-  },
-  {
-   "lunes": "2026-09-14",
-   "dias": [
-    {
-     "fecha": "2026-09-14",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-15",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-16",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-17",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-18",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-19",
-     "firmas": 0,
-     "faltan": [
-      "Matutino — Operador",
-      "Matutino — Ayudante",
-      "Vespertino — Operador",
-      "Vespertino — Ayudante",
-      "Nocturno — Operador",
-      "Nocturno — Ayudante"
-     ]
-    },
-    {
-     "fecha": "2026-09-20",
      "firmas": 0,
      "faltan": [
       "Matutino — Operador",
