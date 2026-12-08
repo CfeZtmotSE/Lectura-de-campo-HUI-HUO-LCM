@@ -207,6 +207,7 @@ function publicarUsuarios() {
     if (v[i][9]) { u.salt = String(v[i][8]); u.hash = String(v[i][9]); u.it = Number(v[i][10]) || AS_ITER; }
     if (v[i][18]) u.llave = true;   // solo el booleano; la llave nunca sale del Sheet
     if (v[i][13] && v[i][14] && v[i][15]) u.pt = {p: String(v[i][13]), d: _asFechaTxt(v[i][14]), h: _asFechaTxt(v[i][15])};
+    if (u.pt && v[i][19]) u.pt.c = String(v[i][19]).toUpperCase();   // v60 (T): a quién cubre (trabaja su rol esas fechas)
     if (v[i][16] && v[i][17]) u.vac = {d: _asFechaTxt(v[i][16]), h: _asFechaTxt(v[i][17])};
     lista.push(u);
   }
@@ -320,9 +321,9 @@ function _admProcesar(ss, acciones) {
 }
 /* v56: obj = RPE|puesto|desde|hasta|vacDel|vacAl (vacío = quitar). Escribe Usuarios N a R. */
 function _admTemporal(ss, a, obj, quien) {
-  var x = obj.split('|'), rpe = String(x[0] || '').toUpperCase(), pue = x[1] || '', d1 = x[2] || '', h1 = x[3] || '', d2 = x[4] || '', h2 = x[5] || '';
+  var x = obj.split('|'), rpe = String(x[0] || '').toUpperCase(), pue = x[1] || '', d1 = x[2] || '', h1 = x[3] || '', d2 = x[4] || '', h2 = x[5] || '', cub = String(x[6] || '').toUpperCase();
   var okF = function (f) { return !f || /^\d{4}-\d{2}-\d{2}$/.test(f); };
-  if (x.length !== 6 || [d1, h1, d2, h2].some(function (f) { return !okF(f); })) return 'datos de puesto temporal inválidos';
+  if ((x.length !== 6 && x.length !== 7) || [d1, h1, d2, h2].some(function (f) { return !okF(f); }) || (cub && !/^[A-Z0-9]{4,8}$/.test(cub))) return 'datos de puesto temporal inválidos';
   if (pue && ['Operador', 'Ayudante'].indexOf(pue) < 0) return 'puesto inválido';
   if (pue && (!d1 || !h1 || d1 > h1)) return 'fechas del puesto temporal inválidas';
   if (!pue) { d1 = ''; h1 = ''; }
@@ -333,6 +334,8 @@ function _admTemporal(ss, a, obj, quien) {
   if (String(v[fila - 1][4] || '') === 'supervisor') return 'no aplica a supervisores';
   h.getRange(fila, 15, 1, 4).setNumberFormat('@');
   h.getRange(fila, 14, 1, 5).setValues([[pue, d1, h1, d2, h2]]);
+  if (h.getRange(1, 20).getValue() !== 'Cubre a') h.getRange(1, 20).setValue('Cubre a');   // v60
+  h.getRange(fila, 20).setValue(pue ? cub : '');
   _asBitacora('✔ ADMIN puesto temporal/vacaciones', a.rpe, String(v[fila - 1][1]) + ' (' + rpe + '): ' + (pue ? pue + ' del ' + d1 + ' al ' + h1 : 'sin puesto temporal') + ' · ' + (d2 ? 'vacaciones del ' + d2 + ' al ' + h2 : 'sin vacaciones') + ' · por ' + quien, true);
   return true;
 }

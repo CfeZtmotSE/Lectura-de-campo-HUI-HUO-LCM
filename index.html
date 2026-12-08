@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v59</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v60</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v59">
+    <input type="hidden" name="_app_version" value="v60">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v59", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v60", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3533,12 +3533,17 @@ function _cbPegado(i1, f1, i2, f2){ return Math.abs(f1 - i2) <= 60000 || Math.ab
 function _cbSolapa(i1, f1, i2, f2){ return i1 < f2 - 60000 && i2 < f1 - 60000; }
 
 /* turno propio por rol de una persona un día: {t, dia} o null (descansa / sin rol) */
+/* v60: quien cubre vacaciones (puesto temporal con "cubre a") trabaja el rol de esa persona entre esas fechas */
+function _cbNomRol(u, fecha){
+  if(u && u.pt && u.pt.c && fecha >= u.pt.d && fecha <= u.pt.h){ var c = _asUsuario(u.pt.c); if(c) return _norm(c.nom); }
+  return _norm(u.nom);
+}
 function cbTurnoPropio(u, fecha){
-  if(!u) return null; var n = _norm(u.nom);
+  if(!u) return null; var n = _cbNomRol(u, fecha);
   for(var t = 1; t <= 3; t++){ var e = asEsperados(fecha, t); if(e && (_norm(e.op) === n || _norm(e.ay) === n)) return {t: t, dia: e.dia}; }
   return null;
 }
-function cbNumAsis(u, fecha, t){ var e = asEsperados(fecha, t); if(!e) return ""; var n = _norm(u.nom); return (_norm(e.op) === n || _norm(e.ay) === n) ? e.dia : ""; }
+function cbNumAsis(u, fecha, t){ var e = asEsperados(fecha, t); if(!e) return ""; var n = _cbNomRol(u, fecha); return (_norm(e.op) === n || _norm(e.ay) === n) ? e.dia : ""; }
 /* opciones día/turno de una persona entre dos fechas (por rol; coberturas: cualquier turno) */
 function cbOpciones(u, desde, hasta){
   var ops = [], f = desde, sinRol = u && u.rol === "cobertura";
@@ -3782,7 +3787,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v59";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v60";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3895,6 +3900,15 @@ setTimeout(cbEnviarPendientes, 5000);
     <div id="supListas"></div>
     <div id="supSemana" style="display:none; margin-top:12px;"></div>
     <div id="supListasGen" class="as-nota" style="margin-top:6px;"></div>
+    </details>
+    <details class="sup-sec" ontoggle="if(this.open) supIncPintar()"><summary>📋 Incidencias del personal</summary>   <!-- v60 -->
+    <div class="as-nota">Vacaciones, coberturas de puesto, faltas, retardos y cambios. Solo supervisores.</div>
+    <div class="cb-filtros" style="margin-top:6px;">
+      <select id="supIncPer" onchange="supIncPintar()"></select>
+      <select id="supIncVer" onchange="supIncPintar()"><option value="todo">Todo</option><option value="vac">Vacaciones y coberturas</option><option value="fal">Faltas y retardos</option><option value="cam">Cambios</option></select>
+      <select id="supIncEst" onchange="supIncPintar()"><option value="">Cambios: todos los estados</option><option value="Autorizado">Autorizados</option><option value="Pendiente">Pendientes</option><option value="Rechazado">Rechazados</option><option value="Cancelado">Cancelados</option></select>
+    </div>
+    <div id="supInc"></div>
     </details>
     <details class="sup-sec"><summary>👥 Usuarios y equipos</summary>
     <div class="as-nota">Restablecer contraseña, activar o desactivar usuarios y quitar equipos. Cada acción pide tu contraseña y el servidor la aplica en unos minutos (procesa cada 10 min).</div>
@@ -4237,7 +4251,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v59";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v60";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4384,6 +4398,53 @@ function _supTmpTxt(rpe){
   if(x && x.vac) t += '<br><span class="as-info">Vacaciones: del ' + _panEsc(x.vac.d) + " al " + _panEsc(x.vac.h) + "</span>";
   return t;
 }
+function supIncPintar(){
+  var el = document.getElementById("supInc"); if(!el || !supUser) return;
+  var sp = document.getElementById("supIncPer"), per = sp.value, ver = document.getElementById("supIncVer").value, est = document.getElementById("supIncEst").value;
+  var gente = asUsuarios.filter(function(u){ return u.rol !== "supervisor"; });
+  sp.innerHTML = '<option value="">Todo el personal</option>' + gente.map(function(u){ return '<option value="' + _panEsc(u.rpe) + '">' + _panEsc(u.nom) + "</option>"; }).join(""); sp.value = per;
+  var hoy = _f(new Date()), lim = _sumarDias(hoy, -60), h = "";
+  var ok = function(rpe){ return !per || String(rpe).toUpperCase() === per; };
+  var nom = function(rpe){ var u = _asUsuario(String(rpe).toUpperCase()); return u ? u.nom : rpe; };
+  var est2 = function(f1, f2){ return f2 < hoy ? '<span class="as-nota">(terminó)</span>' : f1 > hoy ? '<span class="as-info">(próximas)</span>' : '<span class="as-ok">(en curso)</span>'; };
+  if(ver === "todo" || ver === "vac"){
+    var vs = gente.filter(function(u){ return u.vac && u.vac.h >= lim && (ok(u.rpe) || gente.some(function(y){ return y.pt && y.pt.c === u.rpe && ok(y.rpe); })); })
+      .sort(function(a, b){ return a.vac.d < b.vac.d ? -1 : 1; });
+    h += "<h4 style='margin:12px 0 4px;'>🏖 Vacaciones</h4>" + (vs.length ? vs.map(function(u){
+      var cub = gente.filter(function(y){ return y.pt && y.pt.c === u.rpe; })[0];
+      return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(u.nom) + "</b> " + est2(u.vac.d, u.vac.h) + "<br>Del " + _cbDiaTxt(u.vac.d) + " al " + _cbDiaTxt(u.vac.h) +
+        "<br>" + _supIncRegreso(u) + "<br>Lo cubre: " + (cub ? "<b>" + _panEsc(cub.nom) + "</b> como " + _panEsc(cub.pt.p) + " (del " + cub.pt.d + " al " + cub.pt.h + ")" : '<span class="as-nota">sin asignar</span>') + "</div></div>";
+    }).join("") : '<p class="as-nota">Sin vacaciones registradas.</p>');
+    var ps = gente.filter(function(u){ return u.pt && u.pt.h >= lim && ok(u.rpe); });
+    h += "<h4 style='margin:12px 0 4px;'>🔁 Puestos temporales</h4>" + (ps.length ? ps.map(function(u){
+      return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(u.nom) + "</b> " + est2(u.pt.d, u.pt.h) + "<br>Como <b>" + _panEsc(u.pt.p) + "</b> (normal: " + _panEsc(u.pue) + ") del " + _cbDiaTxt(u.pt.d) + " al " + _cbDiaTxt(u.pt.h) +
+        (u.pt.c ? "<br>Cubre a " + _panEsc(nom(u.pt.c)) + " y trabaja su rol esos días" : "") + "</div></div>";
+    }).join("") : '<p class="as-nota">Sin puestos temporales.</p>');
+  }
+  if(ver === "todo" || ver === "fal"){
+    var fl = [];
+    (lisPub.semanas || []).forEach(function(s){ Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && ok(m[1])) fl.push({f: m[0], rpe: m[1], t: String(s.coment[k]).indexOf("FALTA") >= 0 ? "Falta" : "Retardo"}); }); });
+    fl.sort(function(a, b){ return a.f < b.f ? 1 : -1; });
+    h += "<h4 style='margin:12px 0 4px;'>❌ Faltas y retardos</h4>" + (fl.length ? fl.map(function(x){
+      return '<div class="sup-item"><div style="flex:1;">' + (x.t === "Falta" ? "❌ " : "⏰ ") + "<b>" + x.t + "</b> · " + _panEsc(nom(x.rpe)) + " · " + _cbDiaTxt(x.f) + "</div></div>";
+    }).join("") + '<p class="as-nota">Se cuentan las marcadas en las listas semanales (últimas 12 semanas).</p>' : '<p class="as-nota">Sin faltas ni retardos marcados.</p>');
+  }
+  if(ver === "todo" || ver === "cam"){
+    var cs = cbTodos().filter(function(c){ var e = cbEstadoVista(c); return (ok(c.rpeA) || ok(c.rpeB)) && (!est || e.indexOf(est) === 0); })
+      .sort(function(a, b){ return a.D < b.D ? 1 : -1; }).slice(0, 60);
+    h += "<h4 style='margin:12px 0 4px;'>📝 Cambios</h4>" + (cs.length ? cs.map(function(c){
+      return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(cbEstadoVista(c)) + "</b>" + (c.folio ? " · Folio " + _panEsc(c.folio) : "") +
+        "<br>" + _panEsc(c.A) + " cambia el turno " + c.tA + " del " + _cbDiaTxt(String(c.D).slice(0, 10)) + "; lo cubre " + _panEsc(c.B) + " y se paga el turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) + "</div></div>";
+    }).join("") : '<p class="as-nota">Sin cambios con ese filtro.</p>');
+  }
+  el.innerHTML = h;
+}
+function _supIncRegreso(u){
+  var DN = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], n = _norm(u.nom);
+  for(var i = 1; i <= 21; i++){ var f = _sumarDias(u.vac.h, i);
+    for(var t = 1; t <= 3; t++){ var e = asEsperados(f, t); if(e && (_norm(e.op) === n || _norm(e.ay) === n)){ var p = f.split("-"); return "↩ Regresa el " + DN[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + " " + f + " (turno " + AS_TURNOS[t].n + ")"; } } }
+  return "";
+}
 var supTmpM = "vac";
 function supTmpModo(m){
   supTmpM = m;
@@ -4454,7 +4515,7 @@ function supConfirmarAdmin(pw, err){
       if(cr && vD){
         var y = _asUsuario(cr) || {};
         if(asVac(y, vD) || asVac(y, vH)) { err.textContent = y.nom + " también está de vacaciones en esas fechas."; return; }
-        if(y.pue !== x.pue) extra = [y.rpe, x.pue, vD, vH, y.vac ? y.vac.d : "", y.vac ? y.vac.h : ""].join("|");   // sube/baja al puesto de quien sale
+        if(y.pue !== x.pue) extra = [y.rpe, x.pue, vD, vH, y.vac ? y.vac.d : "", y.vac ? y.vac.h : "", x.rpe].join("|");   // v60: + a quién cubre   // sube/baja al puesto de quien sale
       }
     } else {
       ptP = document.getElementById("supTmpPue").value; ptD = document.getElementById("supTmpD").value; ptH = document.getElementById("supTmpH").value;
@@ -4462,7 +4523,7 @@ function supConfirmarAdmin(pw, err){
       if(ptD && ptD > ptH) { err.textContent = "La fecha final debe ser igual o posterior a la inicial."; return; }
       if(!ptD) ptP = "";
     }
-    obj = [a.obj, ptP, ptD, ptH, vD, vH].join("|");
+    obj = [a.obj, ptP, ptD, ptH, vD, vH, (ptD && x.pt && x.pt.c) ? x.pt.c : ""].join("|");   // v60: conserva "cubre a"
   }
   var acc = {accion: "admin", id: _cbNuevoId(), op: a.op, obj: obj, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString()};
   acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
