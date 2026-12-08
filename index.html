@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v58</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v59</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v58">
+    <input type="hidden" name="_app_version" value="v59">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3111,7 +3111,15 @@ function asPestana(cual){
 }
 
 /* ---------- pantalla ---------- */
-function asDiaEntradas(datos, fecha){ return (datos.dias[fecha] && datos.dias[fecha].e) || []; }
+function asDiaEntradas(datos, fecha){
+  var loc = (datos.dias[fecha] && datos.dias[fecha].e) || [];
+  /* v59: también lo que ya guardó el servidor (de cualquier equipo autorizado), sin repetir persona y turno */
+  var srv = [];
+  if(typeof lisPub !== "undefined") (lisPub.semanas || []).forEach(function(s){ (s.dias || []).forEach(function(d){ if(d.fecha === fecha && d.reg) srv = d.reg; }); });
+  var out = loc.slice();
+  srv.forEach(function(r){ if(!loc.some(function(x){ return String(x.rpe).toUpperCase() === String(r.rpe).toUpperCase() && x.t === r.t; })) out.push({t: r.t, pue: r.pue, rpe: r.rpe, nom: r.nom, cubre: r.cubre || "", tipo: r.tipo, srv: true}); });
+  return out;
+}
 /* ---------- equipo autorizado (solo aquí se registra asistencia) ---------- */
 var AS_CLAVE_EQUIPO = "equipoAsistenciaHUI_v1";
 function asEquipo(){
@@ -3418,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v58", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v59", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3774,7 +3782,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v58";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v59";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4209,7 +4217,7 @@ _lisLeer();
 function lisCargar(){
   _lisLeer();
   estFetch(LIS_URL).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); })
+    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); if(typeof asPintar === "function") asPintar(); })
     .catch(function(){ supListasPintar(); });
 }
 /* se descartan las firmas que el servidor ya publicó (o la semana ya se envió) */
@@ -4229,7 +4237,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v58";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v59";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);

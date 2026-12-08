@@ -727,8 +727,9 @@ function _lisConstruirJson(ss, ahoraMs) {
     for (var d = 0; d < 7; d++) {
       var f = _asMasDias(lunes, d);
       if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
-      var an = _asAnalizar(f, _asEntradasDia(f, datos));
-      dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan});
+      var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD);
+      dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan,   // v59: quién ya registró (sin firmas ni horas) para verlo en cualquier equipo
+        reg: entD.map(function (e) { return {t: e.t, pue: e.pue, rpe: String(e.rpe), nom: String(e.nom), cubre: String(e.cubre || ''), tipo: String(e.tipo || '')}; })});
     }
     var q = function (r) { return r ? {nom: String(r[2]), ts: String(r[5])} : null; };
     var R = rows.REVISO, V = rows.VOBO;
