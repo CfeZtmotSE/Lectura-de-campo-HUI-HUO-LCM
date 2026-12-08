@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T22:39:12.791Z",
+ "generado": "2026-12-08T17:02:29.197Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -92,6 +92,7 @@
   }
  ],
  "equipos": [
-  "d9a5c0b3f6ca"
+  "d9a5c0b3f6ca",
+  "cb3aa1e0e25a"
  ]
 }
