@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-07T22:39:16.014Z",
+ "generado": "2026-12-08T16:29:10.963Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -152,6 +152,12 @@
   }
  ],
  "bitacora": [
+  {
+   "fecha": "2026-12-08 10:29",
+   "tipo": "Asistencia NO guardada (equipo no autorizado)",
+   "rpe": "",
+   "detalle": "Día 2026-12-06 · equipo cb3aa1e0e25a · 9B1MK/t2/07:12, 9MCML/t2/13:06, 9B1T6/t3/16:34"
+  },
   {
    "fecha": "2026-12-07 07:59",
    "tipo": "registrarEquipo",
