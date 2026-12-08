@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v49</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v50</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v49">
+    <input type="hidden" name="_app_version" value="v50">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3387,7 +3387,7 @@ function _asAplicarNuevas(){
   var cv = document.getElementById("asFirma"), ctx = cv.getContext("2d"), pint = false;
   function pos(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
   cv.addEventListener("pointerdown", function(ev){ pint = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); });
-  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#0a2a6b"; ctx.stroke(); asFirmado = true; ev.preventDefault(); });
+  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0033cc"; ctx.stroke(); asFirmado = true; ev.preventDefault(); });
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
 })();
 function asLimpiarFirma(){ var cv = document.getElementById("asFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); asFirmado = false; }
@@ -3406,7 +3406,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v49", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v50", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3707,7 +3707,7 @@ function cbValidar(c){
   var cv = document.getElementById("cbFirma"), ctx = cv.getContext("2d"), pint = false;
   function pos(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
   cv.addEventListener("pointerdown", function(ev){ pint = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); });
-  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#0a2a6b"; ctx.stroke(); cbFirmado = true; ev.preventDefault(); });
+  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0033cc"; ctx.stroke(); cbFirmado = true; ev.preventDefault(); });
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
 })();
 function cbLimpiarFirma(){ var cv = document.getElementById("cbFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); cbFirmado = false; }
@@ -3760,7 +3760,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v49";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v50";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3853,7 +3853,7 @@ setTimeout(cbEnviarPendientes, 5000);
       <button class="as-btn sec" style="padding:6px 12px;" onclick="supSalir(true)">Salir</button>
     </div>
     <div id="supAvisoLlave" class="as-err" style="display:none;">⚠ Debes volver a crear tu contraseña una vez (para poder firmar autorizaciones). Pide que marquen «Restablecer» en tu usuario, espera unos 10 minutos y créala de nuevo en esta pestaña. Mientras tanto no podrás autorizar ni rechazar.</div>
-    <h3 style="margin:12px 0 4px;">Pendientes de tu firma</h3>
+    <details class="sup-sec"><summary>✍ Pendientes de tu firma <span id="supCntPend" class="sup-cnt"></span></summary>
     <div style="margin:6px 0;"><a href="javascript:void(0)" onclick="supTodos(true)" style="color:var(--accent2); font-size:.85rem;">Marcar todos</a> ·
       <a href="javascript:void(0)" onclick="supTodos(false)" style="color:var(--accent2); font-size:.85rem;">Quitar marcas</a></div>
     <div id="supLista"></div>
@@ -3863,15 +3863,18 @@ setTimeout(cbEnviarPendientes, 5000);
     </div>
     <div id="supEnvio" class="as-nota" style="margin-top:8px;"></div>
     <div id="supGenerado" class="as-nota" style="margin-top:4px;"></div>
-    <h3 style="margin:22px 0 4px;">🔁 Cambios vigentes</h3>
+    </details>
+    <details class="sup-sec"><summary>🔁 Cambios vigentes <span id="supCntVig" class="sup-cnt"></span></summary>
     <div class="as-nota">Para cancelar un cambio capturado por error, o ver dónde quedó el PDF firmado (OneDrive CFE: OPERADORES HUI).</div>
     <div id="supVigentes"></div>
-    <h3 style="margin:22px 0 4px;">📋 Listas de asistencia</h3>
+    </details>
+    <details class="sup-sec"><summary>📋 Listas de asistencia</summary>
     <div class="as-nota">Una sola firma por semana. El PDF firmado se envía cuando firman los dos supervisores.</div>
     <div id="supListas"></div>
     <div id="supSemana" style="display:none; margin-top:12px;"></div>
     <div id="supListasGen" class="as-nota" style="margin-top:6px;"></div>
-    <h3 style="margin:22px 0 4px;">👥 Usuarios</h3>
+    </details>
+    <details class="sup-sec"><summary>👥 Usuarios y equipos</summary>
     <div class="as-nota">Restablecer contraseña, activar o desactivar usuarios y quitar equipos. Cada acción pide tu contraseña y el servidor la aplica en unos minutos (procesa cada 10 min).</div>
     <div id="supUsuarios"></div>
     <h4 style="margin:16px 0 2px;">💻 Equipos registrados</h4>
@@ -3879,8 +3882,18 @@ setTimeout(cbEnviarPendientes, 5000);
     <h4 style="margin:16px 0 2px;">🚫 Últimos rechazos del servidor</h4>
     <div id="supBitacora"></div>
     <div id="panGen" class="as-nota" style="margin-top:6px;"></div>
+    </details>
   </div></div>
 </section>
+<style>
+  .sup-sec{border:1px solid var(--line); border-radius:6px; margin-top:12px; padding:0 12px;}
+  .sup-sec > summary{cursor:pointer; font-weight:700; font-size:1.05rem; padding:12px 0; list-style-position:inside;}
+  .sup-sec[open] > summary{border-bottom:1px solid var(--line); margin-bottom:8px;}
+  .sup-sec{padding-bottom:4px;}
+  .sup-cnt{display:inline-block; min-width:20px; padding:0 7px; border-radius:10px; background:#00843D; color:#fff; font-size:.8rem; text-align:center;}
+  .sup-cnt:empty{display:none;}
+  .sup-sel{outline:2px solid var(--accent2);}
+</style>
 
 <div class="as-modal" id="supModal"><div class="caja">
   <h3 id="supTitulo" style="margin-top:0;">Autorizar</h3>
@@ -3892,6 +3905,10 @@ setTimeout(cbEnviarPendientes, 5000);
     <label id="supLblFirma">Firma (con el dedo o el mouse) — una sola para todos los seleccionados</label>
     <canvas id="supFirma" width="500" height="160"></canvas>
     <div style="text-align:right;"><a href="javascript:void(0)" onclick="supLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div>
+    <div id="supPngBox" style="display:none; margin-top:6px;">
+      <label for="supFirmaArchivo">📎 O adjunta una imagen de tu firma (PNG o JPG, fondo blanco o transparente)</label>
+      <input type="file" id="supFirmaArchivo" accept="image/png,image/jpeg" onchange="supCargarPng(this)">
+    </div>
   </div>
   <div class="as-err" id="supModalErr"></div>
   <div style="display:flex; gap:8px; margin-top:12px;">
@@ -4010,6 +4027,7 @@ function supPintar(){
       '<br><a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="supDetalle(\'' + c.id + '\')">Ver detalle</a>' +
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
   }).join("") : '<p class="as-nota">No hay cambios pendientes de tu firma.</p>';
+  document.getElementById("supCntPend").textContent = lis.length ? String(lis.length) : "";
   supVigentesPintar(); supListasPintar(); supPanelPintar();
   document.getElementById("supGenerado").textContent = cbPub.generado ? "Lista publicada: " + cbPub.generado : "Aún no se ha cargado la lista publicada.";
   supEstadoEnvio();
@@ -4020,6 +4038,7 @@ function supVigentesPintar(){
   var el = document.getElementById("supVigentes"); if(!el) return;
   var lis = cbTodos().filter(function(c){ var e = cbEstadoVista(c); return e !== "Rechazado" && e !== "Vencido" && e !== "Cancelado"; })
     .sort(function(x, y){ return (y.creado || "") < (x.creado || "") ? -1 : 1; });
+  document.getElementById("supCntVig").textContent = lis.length ? String(lis.length) : "";
   el.innerHTML = lis.length ? lis.map(function(c){
     var e = cbEstadoVista(c);
     return '<div class="cb-item"><b>' + e + "</b>" + (c.folio ? " · Folio " + c.folio : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
@@ -4046,10 +4065,40 @@ function supEstadoEnvio(){
   var cv = document.getElementById("supFirma"), ctx = cv.getContext("2d"), pint = false;
   function pos(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
   cv.addEventListener("pointerdown", function(ev){ pint = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); });
-  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#0a2a6b"; ctx.stroke(); supFirmado = true; ev.preventDefault(); });
+  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0033cc"; ctx.stroke(); supFirmado = true; ev.preventDefault(); });
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
 })();
-function supLimpiarFirma(){ var cv = document.getElementById("supFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); supFirmado = false; }
+function supLimpiarFirma(){ var cv = document.getElementById("supFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); supFirmado = false; var f = document.getElementById("supFirmaArchivo"); if(f) f.value = ""; }
+/* v50: firma desde imagen (solo cambios). Se recorta al trazo, se ajusta al recuadro y se pinta en azul (la tinta se vuelve azul, el fondo transparente). */
+function supCargarPng(inp){
+  var f = inp.files && inp.files[0]; if(!f) return;
+  if(!/^image\/(png|jpeg)$/.test(f.type)){ alert("Solo PNG o JPG."); inp.value = ""; return; }
+  var rd = new FileReader();
+  rd.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var t = document.createElement("canvas"), W = Math.min(img.width, 1600), H = Math.round(img.height * W / img.width);
+      t.width = W; t.height = H; var tc = t.getContext("2d"); tc.drawImage(img, 0, 0, W, H);
+      var d = tc.getImageData(0, 0, W, H), px = d.data, x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for(var y = 0; y < H; y++) for(var x = 0; x < W; x++){
+        var k = (y * W + x) * 4, lum = 0.299 * px[k] + 0.587 * px[k + 1] + 0.114 * px[k + 2], a = px[k + 3] / 255;
+        var tinta = Math.max(0, Math.min(255, Math.round((235 - lum) * 1.6 * a)));
+        px[k] = 0; px[k + 1] = 51; px[k + 2] = 204; px[k + 3] = tinta;
+        if(tinta > 40){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+      }
+      if(x1 < 0){ alert("No se encontró ninguna firma en la imagen (¿está en blanco?)."); inp.value = ""; return; }
+      tc.putImageData(d, 0, 0);
+      var cv = document.getElementById("supFirma"), c = cv.getContext("2d"), bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      var e = Math.min((cv.width - 20) / bw, (cv.height - 20) / bh), w = bw * e, h = bh * e;
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.drawImage(t, x0, y0, bw, bh, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      supFirmado = true;
+    };
+    img.onerror = function(){ alert("No se pudo leer la imagen."); inp.value = ""; };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
 function _supFirmaPng(){ var cv = document.getElementById("supFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80; c2.getContext("2d").drawImage(cv, 0, 0, 250, 80); return c2.toDataURL("image/png"); }
 
 /* ---------- autorizar / rechazar ---------- */
@@ -4082,6 +4131,7 @@ function supAbrirModal(modo){
     : "Los cambios quedan Rechazados con el motivo que escribas.";
   document.getElementById("supLblFirma").textContent = lista ? "Firma (con el dedo o el mouse) — una sola para toda la semana" : "Firma (con el dedo o el mouse) — una sola para todos los seleccionados";
   document.getElementById("supBloqueFirma").style.display = modo === "rechazar" || modo === "cancelar" ? "none" : "block";
+  document.getElementById("supPngBox").style.display = modo === "autorizar" ? "block" : "none";   // v50: imagen de firma solo en cambios
   document.getElementById("supBloqueMotivo").style.display = modo === "rechazar" || modo === "cancelar" ? "block" : "none";
   document.getElementById("supLblMotivo").textContent = modo === "cancelar" ? "Motivo de la cancelación" : "Motivo del rechazo";
   document.getElementById("supLblPass").textContent = "Contraseña de " + supUser.nom;
@@ -4145,7 +4195,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v49";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v50";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4172,17 +4222,24 @@ function lisEstadoTxt(s){
 }
 function supListasPintar(){
   var el = document.getElementById("supListas"); if(!el || !supUser) return;
-  var sem = lisSemanas();
+  var sem = lisSemanas(), box = document.getElementById("supSemana"), gen = document.getElementById("supListasGen");
+  gen.parentNode.insertBefore(box, gen);   // v50: se saca antes de repintar (no se pierden los comentarios escritos)
   el.innerHTML = sem.length ? sem.map(function(s){
-    return '<div class="sup-item"><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br>" + lisEstadoTxt(s) +
+    return '<div class="sup-item" id="supSem_' + s.lunes + '"' + (box.style.display !== "none" && supLunes === s.lunes ? ' style="outline:2px solid var(--accent2);"' : "") + '><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br>" + lisEstadoTxt(s) +
       ((s.reviso && s.reviso.local) || (s.vobo && s.vobo.local) ? ' <span class="as-nota">(aún sin publicar)</span>' : "") + '</div>' +
       '<button class="as-btn sec" style="padding:6px 12px;" onclick="supSemAbrir(\'' + s.lunes + '\')">Abrir</button></div>';
   }).join("") : '<p class="as-nota">Aún no se ha cargado la lista de semanas (revisa la conexión).</p>';
+  _supSemColocar();
   document.getElementById("supListasGen").textContent = lisPub.generado ? "Listas publicadas: " + lisPub.generado : "";
+}
+function _supSemColocar(){
+  var box = document.getElementById("supSemana"); if(box.style.display === "none" || !supLunes) return;
+  var it = document.getElementById("supSem_" + supLunes); if(it) it.parentNode.insertBefore(box, it.nextSibling);
 }
 function supSemAbrir(l){
   var s = lisSemanas().filter(function(x){ return x.lunes === l; })[0], box = document.getElementById("supSemana");
   if(!s || !supUser) return;
+  if(box.style.display !== "none" && supLunes === l){ box.style.display = "none"; supListasPintar(); return; }   // v50: Abrir otra vez = cerrar
   supLunes = l;
   var rol = LIS_ROL[supUser.rpe], mio = s[rol], bloq = !!s.enviada;
   var h = '<div style="border:1px solid var(--line); border-radius:6px; padding:12px;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br><span class='as-nota'>" + lisEstadoTxt(s) + "</span>";
@@ -4196,7 +4253,8 @@ function supSemAbrir(l){
     : '<div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
   box.innerHTML = h + "</div>"; box.style.display = "block";
   s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
-  box.scrollIntoView();
+  supListasPintar();
+  var it = document.getElementById("supSem_" + l); if(it) it.scrollIntoView({block: "start", behavior: "smooth"});
 }
 function supConfirmarLista(pw, err){
   var s = lisSemanas().filter(function(x){ return x.lunes === supLunes; })[0];
