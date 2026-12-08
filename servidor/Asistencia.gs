@@ -114,6 +114,12 @@ function _asGuardarDia(ss, p) {
       _asBitacora('Asistencia NO guardada (equipo no autorizado)', '', 'Día ' + p.fecha + ' · equipo ' + (idEq || '(ninguno)') + ' · ' + resumen);
       return false;
     }
+    // v55: el equipo queda amarrado a la ruta del archivo desde donde se abre (columna Ruta de la hoja Equipos)
+    var rr = _eqRutaRevisar(ss, idEq, p.ruta);
+    if (!rr.ok) {
+      _asBitacora('Asistencia NO guardada (archivo abierto fuera de su lugar)', '', 'Día ' + p.fecha + ' · equipo ' + idEq + ' · ruta recibida: ' + (p.ruta || '(ninguna, versión vieja)') + ' · ruta autorizada: ' + rr.esperada + ' · ' + resumen);
+      return false;
+    }
   } else {
     _asBitacora('Aviso: equipo sin registrar', '', 'Día ' + p.fecha + ' · equipo ' + (idEq || '(ninguno)') + ' · ' + resumen, true);
   }
@@ -280,6 +286,19 @@ function _eqActivos(ss) {
   var v = _eqHoja(ss).getDataRange().getValues(), o = [];
   for (var i = 1; i < v.length; i++) { if (v[i][0] && v[i][4] === true) o.push(String(v[i][0]).toLowerCase()); }
   return o;
+}
+/* v55: Ruta del archivo (col. F de Equipos). Vacía = se aprende de la primera asistencia que la traiga. */
+function _eqRutaNorm(r) { var x = String(r || ''); try { x = decodeURIComponent(x); } catch (e) {} return x.split(String.fromCharCode(92)).join('/').replace(/[?#].*$/, '').toLowerCase().trim(); }
+function _eqRutaRevisar(ss, idEq, ruta) {
+  var h = _eqHoja(ss), v = h.getDataRange().getValues();
+  if (String(v[0][5] || '') !== 'Ruta') h.getRange(1, 6).setValue('Ruta');
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]).toLowerCase() !== idEq) continue;
+    var esp = String(v[i][5] || '');
+    if (!esp) { if (ruta) h.getRange(i + 1, 6).setValue(_eqRutaNorm(ruta)); return {ok: true, esperada: ''}; }
+    return {ok: !!ruta && _eqRutaNorm(ruta) === _eqRutaNorm(esp), esperada: esp};
+  }
+  return {ok: true, esperada: ''};
 }
 function _admNombre(ss, rpe) {
   var v = ss.getSheetByName(AS_HOJA_USR).getDataRange().getValues();

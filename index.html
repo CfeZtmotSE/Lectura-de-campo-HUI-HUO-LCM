@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v54</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v55</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v54">
+    <input type="hidden" name="_app_version" value="v55">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3114,7 +3114,12 @@ function asPestana(cual){
 function asDiaEntradas(datos, fecha){ return (datos.dias[fecha] && datos.dias[fecha].e) || []; }
 /* ---------- equipo autorizado (solo aquí se registra asistencia) ---------- */
 var AS_CLAVE_EQUIPO = "equipoAsistenciaHUI_v1";
-function asEquipo(){ try{ var t = localStorage.getItem(AS_CLAVE_EQUIPO); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+function asEquipo(){
+  /* v55: el archivo exclusivo de la PC de operadores trae su identificador (vale para cualquier navegador o perfil) */
+  if(window.EQUIPO_FIJO && window.EQUIPO_FIJO.id){ var f = {id: String(window.EQUIPO_FIJO.id), nombre: window.EQUIPO_FIJO.nombre || "Computadora de operadores", fijo: true};
+    try{ var g = JSON.parse(localStorage.getItem(AS_CLAVE_EQUIPO) || "null"); if(g && g.id === f.id && g.regTs) f.regTs = g.regTs; }catch(e){} return f; }
+  try{ var t = localStorage.getItem(AS_CLAVE_EQUIPO); return t ? JSON.parse(t) : null; }catch(e){ return null; }
+}
 /* ¿Vale este equipo? Lista publicada vacía (o sin cargar) = transición: vale la autorización local.
    Con lista: debe estar en ella, o haberse registrado hace menos de 30 min (aún no se publica). */
 function asEquipoOk(){
@@ -3413,7 +3418,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v54", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v55", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3769,7 +3774,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v54";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v55";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4204,7 +4209,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v54";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v55";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
