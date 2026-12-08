@@ -24,7 +24,8 @@ var CB_DIAS_PUB = 60;
 var CB_COLS = ['Folio', 'Estado', 'Creado', 'D', 'tA', 'nA', 'A', 'rpeA', 'E', 'tB', 'nB', 'B', 'rpeB',
                'Firma A', 'Firma B', 'Firmado B', 'Autorizó', 'Firma autoriza', 'Fecha aut.', 'Motivo rechazo',
                'Pago', 'PDF', 'Id', 'Vence', 'Especial',
-               'Autorizó 2', 'Firma autoriza 2', 'Fecha aut. 2'];   // v46 (3B): segunda firma de supervisor
+               'Autorizó 2', 'Firma autoriza 2', 'Fecha aut. 2',   // v46 (3B): segunda firma de supervisor
+               'Modifica'];   // v61: texto de la modificación (quién, cuándo y por qué)
 var CB_I = {};
 CB_COLS.forEach(function (c, i) { CB_I[c] = i; });   // índice (base 0) por nombre de columna
 var CB_HOJA_EST = 'Estadistica Cambios';
@@ -76,7 +77,7 @@ function procesarCambios() {
     });
   });
   // crear antes que firmarB (los correos llegan en cualquier orden); dentro de cada tipo, por ts
-  var peso = {crear: 0, firmarB: 1, autorizar: 2, rechazar: 2, cancelar: 3};
+  var peso = {crear: 0, modificar: 0, firmarB: 1, firmar: 1, autorizar: 2, rechazar: 2, cancelar: 3};   // v61: modificar / firmar
   acciones.sort(function (x, y) {
     var px = peso[x.a.accion] === undefined ? 9 : peso[x.a.accion], py = peso[y.a.accion] === undefined ? 9 : peso[y.a.accion];
     return px - py || String(x.a.ts || '').localeCompare(String(y.a.ts || ''));
@@ -122,7 +123,9 @@ function cbAplicarAccion(ctx, a) {
   if (a.accion === 'firmarB') return cbFirmarB(ctx, a);
   if (a.accion === 'autorizar') return cbAutorizar(ctx, a);
   if (a.accion === 'rechazar') return cbRechazar(ctx, a);
-  if (a.accion === 'cancelar') return cbCancelar(ctx, a);   // v49
+  if (a.accion === 'cancelar') return cbCancelar(ctx, a);   // v49 (v61: también A o B)
+  if (a.accion === 'modificar') return cbModificar(ctx, a);   // v61
+  if (a.accion === 'firmar') return cbFirmar(ctx, a);         // v61: firmas de A y B después de una modificación
   return {msg: 'acción desconocida'};
 }
 
@@ -134,7 +137,7 @@ function cbUsuario(ctx, rpe) {
 function cbFechaOk(f) { return /^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) && !isNaN(Date.parse(f + 'T12:00:00')); }
 
 /* Validación de servidor (lo esencial; la contraseña ya la verificó el navegador). '' = válido */
-function cbValidarCrear(ctx, a) {
+function cbValidarCrear(ctx, a, mod) {
   if (!a.id || !/^[A-Za-z0-9_-]{6,40}$/.test(String(a.id))) return 'id inválido';
   if (ctx.por[String(a.id)] !== undefined) return 'duplicado'; // se ignora en silencio (reenvío)
   if (!cbFechaOk(a.D) || !cbFechaOk(a.E)) return 'fecha inválida';
@@ -143,7 +146,7 @@ function cbValidarCrear(ctx, a) {
   if (!a.rpeA || !a.rpeB || String(a.rpeA).toUpperCase() === String(a.rpeB).toUpperCase()) return 'A y B deben ser personas distintas';
   if (!a.A || !a.B) return 'faltan nombres';
   if (isNaN(Date.parse(a.creado)) || isNaN(Date.parse(a.vence))) return 'fechas de creación/vencimiento inválidas';
-  if (String(a.firmaA || '').indexOf('data:image/png;base64,') !== 0) return 'falta la firma de A';
+  if (!mod && String(a.firmaA || '').indexOf('data:image/png;base64,') !== 0) return 'falta la firma de A';
   var ua = cbUsuario(ctx, a.rpeA), ub = cbUsuario(ctx, a.rpeB);
   if (!ua || !ub) return 'RPE desconocido en Usuarios';
   if (!ua[9]) return 'A no tiene contraseña creada'; // Hash (col. J): para firmar tuvo que existir
@@ -190,7 +193,7 @@ function cbMarcarVencidos(ctx, ahoraMs) {
   var ahora = ahoraMs || Date.now(), hubo = false;
   for (var i = 1; i < ctx.v.length; i++) {
     var f = ctx.v[i];
-    if (f[CB_I['Estado']] === 'Pendiente compañero' && Date.parse(f[CB_I['Vence']]) < ahora) {
+    if ((f[CB_I['Estado']] === 'Pendiente compañero' || f[CB_I['Estado']] === 'Pendiente firmas') && Date.parse(f[CB_I['Vence']]) < ahora) {
       ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Vencido');
       f[CB_I['Estado']] = 'Vencido'; hubo = true;
     }
@@ -238,7 +241,7 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'),
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
       pdfNom: g('PDF') ? cbPdfNombre(cbFilaACambio(f)) : '', pdfCarp: g('PDF') ? cbPdfCarpeta(g('Creado') || g('Fecha aut.')) : ''});   // v49: solo nombre y carpeta, nunca el enlace
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
@@ -455,18 +458,23 @@ function cbPdfCarpeta(fechaIso) {   // misma ruta que cbGuardarEnDrive (la PC de
 }
 /* v49: un supervisor cancela un cambio (por error al capturarlo). Queda en la hoja como 'Cancelado' con quién, cuándo y motivo. */
 function cbCancelar(ctx, a) {
-  var sup = cbSupervisor(a.rpe), u = cbUsuario(ctx, a.rpe);
-  if (!sup || !u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien cancela no es supervisor activo: ' + a.rpe};
-  if (!_supVerificar(a, ctx.usr)) return {msg: 'cancelación RECHAZADA por el servidor (llave/prueba): ' + a.rpe};
+  var sup = cbSupervisor(a.rpe), u = cbUsuario(ctx, a.rpe), persona = !sup;   // v61: también A o B con su contraseña
+  if (persona) { if (!u || !u[9] || !u[5]) return {msg: 'quien cancela no es usuario activo con contraseña: ' + a.rpe}; }
+  else {
+    if (!u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien cancela no es supervisor activo: ' + a.rpe};
+    if (!_supVerificar(a, ctx.usr)) return {msg: 'cancelación RECHAZADA por el servidor (llave/prueba): ' + a.rpe};
+  }
   var motivo = String(a.motivo || '').trim().slice(0, 300);
   if (!motivo) return {msg: 'falta el motivo de la cancelación'};
   if (!Array.isArray(a.ids) || !a.ids.length || a.ids.length > 40) return {msg: 'lista de cambios inválida'};
-  var pend = [], hubo = false, quien = sup || a.nom || a.rpe;
+  var pend = [], hubo = false, msgs = [], quien = sup ? sup[1] : String(u[1]);
   a.ids.forEach(function (id) {
     var i = ctx.por[String(id)];
     if (i === undefined) { pend.push(id); return; }
     var f = ctx.v[i], est = f[CB_I['Estado']];
     if (est === 'Cancelado') return;
+    var yo = String(a.rpe).toUpperCase();
+    if (persona && String(f[CB_I['rpeA']]).toUpperCase() !== yo && String(f[CB_I['rpeB']]).toUpperCase() !== yo) { msgs.push(id + ': solo lo pueden cancelar A, B o un supervisor'); return; }
     var txt = 'Cancelado por ' + quien + ' (' + _asF(new Date()) + ', estaba: ' + est + '): ' + motivo;
     ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue('Cancelado');
     ctx.h.getRange(i + 1, CB_I['Motivo rechazo'] + 1).setValue(txt);
@@ -474,7 +482,72 @@ function cbCancelar(ctx, a) {
   });
   var res = {cambio: hubo};
   if (pend.length) res.espera = true;
+  else if (msgs.length) res.msg = msgs.join('; ');
   return res;
+}
+
+/* v61: MODIFICAR (A, B o supervisor; contraseña + justificación, sin firma). El original queda Cancelado
+   ("Modificado por ...") y nace una versión nueva "Pendiente firmas" que A y B firman otra vez (acción firmar);
+   cuando están las dos firmas queda "Pendiente autorización" y sigue el flujo normal del supervisor. */
+function cbModificar(ctx, a) {
+  if (ctx.por[String(a.id)] !== undefined) return {};   // reenvío
+  var io = ctx.por[String(a.orig)];
+  if (io === undefined) return {espera: true};
+  var o = ctx.v[io], est = o[CB_I['Estado']];
+  if (['Cancelado', 'Rechazado', 'Vencido'].indexOf(est) >= 0) return {msg: 'el cambio original ya está ' + est};
+  var r = String(a.rpe || '').toUpperCase(), sup = cbSupervisor(r), u = cbUsuario(ctx, r), quien;
+  if (sup) {
+    if (!u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien modifica no es supervisor activo: ' + r};
+    if (String(a.obj) !== [a.orig, a.D, a.tA, a.E, a.tB, a.rpeA, a.rpeB].join('|')) return {msg: 'modificación con datos alterados'};
+    if (!_supVerificar(a, ctx.usr)) return {msg: 'modificación RECHAZADA por el servidor (llave/prueba): ' + r};
+    quien = sup[1];
+  } else {
+    if (!u || !u[9] || !u[5]) return {msg: 'quien modifica no es usuario activo con contraseña: ' + r};
+    if (r !== String(o[CB_I['rpeA']]).toUpperCase() && r !== String(o[CB_I['rpeB']]).toUpperCase()) return {msg: 'solo A, B o un supervisor pueden modificar el cambio'};
+    quien = String(u[1]);
+  }
+  var motivo = String(a.motivo || '').trim().slice(0, 300);
+  if (!motivo) return {msg: 'falta la justificación de la modificación'};
+  var m = cbValidarCrear(ctx, a, true);
+  if (m === 'duplicado') return {};
+  if (m) return {msg: m};
+  var hoy = _asF(new Date()), txtO = 'Modificado por ' + quien + ' (' + hoy + ', estaba: ' + est + '): ' + motivo;
+  ctx.h.getRange(io + 1, CB_I['Estado'] + 1).setValue('Cancelado');
+  ctx.h.getRange(io + 1, CB_I['Motivo rechazo'] + 1).setValue(txtO);
+  o[CB_I['Estado']] = 'Cancelado'; o[CB_I['Motivo rechazo']] = txtO;
+  var folioO = cbFolioTxt(o[CB_I['Folio']]);
+  var fila = new Array(CB_COLS.length), t = function (k, val) { fila[CB_I[k]] = val; };
+  CB_COLS.forEach(function (c, i) { fila[i] = ''; });
+  t('Estado', 'Pendiente firmas'); t('Especial', String(a.especial || '').slice(0, 300)); t('Creado', a.creado); t('D', a.D); t('tA', +a.tA); t('nA', a.nA === undefined ? '' : a.nA);
+  t('A', a.A); t('rpeA', String(a.rpeA).toUpperCase()); t('E', a.E); t('tB', +a.tB); t('nB', a.nB === undefined ? '' : a.nB);
+  t('B', a.B); t('rpeB', String(a.rpeB).toUpperCase()); t('Pago', 'Pendiente'); t('Id', String(a.id)); t('Vence', a.vence);
+  t('Modifica', 'Modifica al cambio ' + (folioO ? 'folio ' + folioO : 'del ' + (o[CB_I['D']] instanceof Date ? _asF(o[CB_I['D']]) : String(o[CB_I['D']]).slice(0, 10))) + ' · por ' + quien + ' (' + hoy + '): ' + motivo);
+  ctx.h.appendRow(fila);
+  ctx.v.push(fila); ctx.por[String(a.id)] = ctx.v.length - 1;
+  return {cambio: true};
+}
+
+/* v61: firma de A o de B sobre una versión modificada */
+function cbFirmar(ctx, a) {
+  var i = ctx.por[String(a.id)];
+  if (i === undefined) return {espera: true};
+  var f = ctx.v[i];
+  if (f[CB_I['Estado']] !== 'Pendiente firmas') return {};
+  if (String(a.firma || '').indexOf('data:image/png;base64,') !== 0) return {msg: 'falta la firma'};
+  var ts = Date.parse(a.ts);
+  if (isNaN(ts) || ts > Date.parse(f[CB_I['Vence']])) return {msg: 'firmó fuera de plazo'};
+  var r = String(a.rpe || '').toUpperCase(), fila = i + 1;
+  if (r === String(f[CB_I['rpeA']]).toUpperCase()) {
+    if (f[CB_I['Firma A']]) return {};
+    ctx.h.getRange(fila, CB_I['Firma A'] + 1).setValue(a.firma); f[CB_I['Firma A']] = a.firma;
+  } else if (r === String(f[CB_I['rpeB']]).toUpperCase()) {
+    if (f[CB_I['Firma B']]) return {};
+    ctx.h.getRange(fila, CB_I['Firma B'] + 1, 1, 2).setValues([[a.firma, a.ts]]); f[CB_I['Firma B']] = a.firma; f[CB_I['Firmado B']] = a.ts;
+  } else return {msg: 'quien firma no es A ni B del cambio'};
+  if (f[CB_I['Firma A']] && f[CB_I['Firma B']]) {
+    ctx.h.getRange(fila, CB_I['Estado'] + 1).setValue('Pendiente autorización'); f[CB_I['Estado']] = 'Pendiente autorización';
+  }
+  return {cambio: true};
 }
 function cbSubcarpeta(padre, nombre) {
   var it = padre.getFoldersByName(nombre);
