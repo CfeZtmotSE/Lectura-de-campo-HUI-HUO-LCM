@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v51</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v52</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v51">
+    <input type="hidden" name="_app_version" value="v52">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2955,7 +2955,12 @@ var AS_URL_USUARIOS = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-H
 function estFetch(url){
   var raw = url.replace("https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/", "https://raw.githubusercontent.com/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM/main/") + "?t=" + Date.now();
   /* v49: en la red de CFE GitHub puede estar bloqueado (o devolver una página de bloqueo): solo vale si es JSON válido */
-  return fetch(raw, {cache: "no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+  /* v52: si GitHub no contesta en 4 s (la red de CFE lo deja colgado) se usa jsDelivr */
+  var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var lim = new Promise(function(_, no){ setTimeout(function(){ if(ctl) ctl.abort(); no(new Error("tiempo")); }, 4000); });
+  lim.catch(function(){});
+  return Promise.race([fetch(raw, ctl ? {cache: "no-store", signal: ctl.signal} : {cache: "no-store"}), lim])
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return Promise.race([r.text(), lim]); })
     .then(function(t){ JSON.parse(t); return new Response(t, {status: 200, headers: {"Content-Type": "application/json"}}); })
     .catch(function(){ return fetch(url, {cache: "no-store"}); });
 }
@@ -3406,7 +3411,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v51", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v52", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3760,7 +3765,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v51";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v52";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4195,7 +4200,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v51";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v52";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
