@@ -484,7 +484,7 @@ function _asArmarSemana(lunes, ext) {
     'body{font-family:Arial;font-size:9pt;margin:0} .pag{page-break-after:always;padding:10px 18px} .pag:last-child{page-break-after:auto}' +
     'table{border-collapse:collapse;width:100%} td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}' +
     'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
-    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:30px} img{height:28px}' +
+    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:44px} img{height:44px}' +
     '</style></head><body>' + dias.join('') + '</body></html>';
   return {html: html, resumen: resumen};
 }
@@ -515,7 +515,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     if (!e) return '<td></td><td></td><td></td><td></td>';
     var tt = AS_TURNOS[t];
     var firma = e.fir ? '<img src="' + e.fir + '">' : '';
-    return '<td style="text-align:center">' + e.hr + '</td><td style="text-align:center">' + firma + '</td>' +
+    return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center">' + firma + '</td>' +   // hora de inicio del turno, no la del registro
            '<td style="text-align:center">' + tt[2] + '</td><td></td>';
   }
   AS_FIJOS.forEach(function (f) {
@@ -535,7 +535,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
       var esp1 = _asEsperados(fecha, 1);
       if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
         var v = ent.filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];
-        if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td></td><td style="text-align:center">07:00</td><td></td>'; }
+        if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td><td style="text-align:center">07:00</td><td></td>'; }   // dobla turno: su firma también aquí
       }
     }
     filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td style="text-align:center">' + (cub ? folio : '') + '</td></tr>';
