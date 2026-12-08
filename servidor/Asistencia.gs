@@ -549,10 +549,12 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre'};
   dia = dia.replace(/[A-Z][a-z]+/g, function (w) { return nombresDia[w] || w; });
   var usados = {}, filas = '';
-  function celda(e, t) {
-    if (!e) return '<td></td><td></td><td></td><td></td>';
+  function marca(rpe) { var m = String((ext.coment || {})[fecha + '|' + String(rpe || '').toUpperCase()] || ''); return m.indexOf('FALTA') >= 0 ? 'FALTA' : (m ? 'RETARDO' : ''); }   // v58
+  function celda(e, t, rpeF) {
+    if (!e) return marca(rpeF) === 'FALTA' ? '<td></td><td style="text-align:center;color:#c00;font-weight:bold">FALTA</td><td></td><td></td>' : '<td></td><td></td><td></td><td></td>';
+    if (marca(e.rpe) === 'FALTA') return '<td></td><td style="text-align:center;color:#c00;font-weight:bold">FALTA</td><td></td><td></td>';
     var tt = AS_TURNOS[t];
-    var firma = e.fir ? '<img src="' + e.fir + '">' : '';
+    var firma = (e.fir ? '<img src="' + e.fir + '">' : '') + (marca(e.rpe) === 'RETARDO' ? '<br><b style="color:#c00;font-size:7.5pt">RETARDO</b>' : '');
     return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center">' + firma + '</td>' +   // hora de inicio del turno, no la del registro
            '<td style="text-align:center">' + tt[2] + '</td><td></td>';
   }
@@ -564,7 +566,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     if (cub) usados[ent.indexOf(cub)] = 1;
     var pue = f[2] === 'Operador' ? 'OPERADOR DE SUBESTACIONES 400 KV' : 'AYUDANTE OPERADOR DE SUB 400 KV';
     filas += '<tr><td class="nom"><b>' + pue + '</b><br>' + f[1].toUpperCase() + ' ' + f[0] + (f[3] ? ' PLAZA (' + f[3] + ')' : '') + '</td>' +
-             celda(propia, propia && propia.t) + '<td></td></tr>';
+             celda(propia, propia && propia.t, f[0]) + '<td></td></tr>';
     var txtCob = '', celdaCob = '<td></td><td></td><td></td><td></td>';
     var folio = folios[fecha + '|' + nf] || '';   // folio del cambio económico (día D o E) de la persona cubierta
     if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
@@ -582,6 +584,11 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   var obs = [];
   if (a.faltan.length) obs.push('Faltan firmas: ' + a.faltan.join('; ') + '.');
   if (extra.length) obs.push('Otros registros: ' + extra.join('; ') + '.');
+  var marcasDia = Object.keys(ext.coment || {}).filter(function (k) { return k.indexOf(fecha + '|') === 0; }).map(function (k) {   // v58
+    var r = k.split('|')[1], fx = AS_FIJOS.filter(function (x) { return x[0] === r; })[0];
+    return (String(ext.coment[k]).indexOf('FALTA') >= 0 ? 'Falta' : 'Retardo') + ': ' + (fx ? fx[1] : r);
+  });
+  if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
   var imgF = function (x) { return x ? '<div style="height:36px"><img src="' + x + '" style="height:34px"></div>' : ''; };
   return '<div class="pag"><table><tr><td colspan="6" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
@@ -667,6 +674,8 @@ function _lisFirmar(h, a, usr) {
   var com = {};
   Object.keys(a.coment || {}).forEach(function (d) {
     var t = String((a.coment || {})[d] || '').trim().slice(0, 300);
+    var m = d.split('|');   // v58: "fecha|RPE" = FALTA / RETARDO
+    if (m.length === 2) { if (validas[m[0]] && /^[A-Z0-9]{4,8}$/.test(m[1]) && (t === 'FALTA' || t === 'RETARDO')) com[d] = t; return; }
     if (validas[d] && t) com[d] = t;
   });
   var row = [a.lunes, rol, sup[1], String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), ''];

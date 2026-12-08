@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v57</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v58</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v57">
+    <input type="hidden" name="_app_version" value="v58">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3223,7 +3223,7 @@ function asPintar(){
       var c = quien ? "<span class='as-nota'>Rol: " + quien + "</span><br>" : "";
       if(r.length){
         r.forEach(function(x){
-          c += "<span class='as-ok'>✔ " + x.nom + "</span> · entrada " + x.hr + asSalidaTxt(fecha, t) +
+          c += "<span class='as-ok'>✔ " + x.nom + "</span> · entrada " + AS_TURNOS[t].ini + asSalidaTxt(fecha, t) +   /* v58: hora oficial del turno, no la del registro */
             (x.cubre ? "<br><span class='as-info'>Cubre a " + x.cubre + "</span>" : "") +
             (x.test ? "<br><span class='as-nota'>Testigo: " + x.test + "</span>" : "") + "<br>";
         });
@@ -3418,7 +3418,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v57", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v58", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3774,7 +3774,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v57";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v58";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4229,7 +4229,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v57";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v58";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4270,6 +4270,27 @@ function _supSemColocar(){
   var box = document.getElementById("supSemana"); if(box.style.display === "none" || !supLunes) return;
   var it = document.getElementById("supSem_" + supLunes); if(it) it.parentNode.insertBefore(box, it.nextSibling);
 }
+var supMarcas = {}, supMarBloq = false;
+function _supMarOpc(){
+  return '<option value="">— Persona —</option>' + asUsuarios.filter(function(u){ return u.rol !== "supervisor"; })
+    .map(function(u){ return '<option value="' + _panEsc(u.rpe) + '">' + _panEsc(u.nom) + "</option>"; }).join("");
+}
+function supMarAgregar(f){
+  var p = document.getElementById("supMarP_" + f).value, t = document.getElementById("supMarT_" + f).value;
+  if(!p) return;
+  (supMarcas[f] = supMarcas[f] || {})[p] = t; supMarPintar(f);
+}
+function supMarQuitar(f, p){ if(supMarcas[f]) delete supMarcas[f][p]; supMarPintar(f); }
+function supMarPintar(f){
+  var el = document.getElementById("supMar_" + f); if(!el) return;
+  var m = supMarcas[f] || {};
+  el.innerHTML = Object.keys(m).map(function(p){
+    var u = _asUsuario(p);
+    return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border-radius:12px;background:' + (m[p] === "FALTA" ? "#7f1d1d" : "#78350f") + ';color:#fff;font-size:.82rem;">' +
+      (m[p] === "FALTA" ? "❌ Falta: " : "⏰ Retardo: ") + _panEsc(u ? u.nom : p) +
+      (supMarBloq ? "" : ' <a href="javascript:void(0)" style="color:#fff;text-decoration:none;" onclick="supMarQuitar(\'' + f + '\',\'' + _panEsc(p) + '\')">✕</a>') + "</span>";
+  }).join("");
+}
 function supSemAbrir(l){
   var s = lisSemanas().filter(function(x){ return x.lunes === l; })[0], box = document.getElementById("supSemana");
   if(!s || !supUser) return;
@@ -4281,12 +4302,19 @@ function supSemAbrir(l){
     h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : d.firmas + "/6 firmas");
     if(!d.futuro && d.faltan && d.faltan.length) h += '<br><span class="as-falta">Faltan: ' + d.faltan.join("; ") + "</span>";
     if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : "") + "></textarea>";
+    if(!d.futuro) h += '<div id="supMar_' + d.fecha + '" style="margin-top:4px;"></div>' + (bloq ? "" :   /* v58: falta / retardo por persona */
+      '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><select id="supMarP_' + d.fecha + '" style="flex:2;min-width:160px;">' + _supMarOpc() + '</select>' +
+      '<select id="supMarT_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option></select>' +
+      '<button class="as-btn sec" style="padding:5px 10px;" onclick="supMarAgregar(\'' + d.fecha + '\')">+ Marcar</button></div>');
     h += "</div>";
   });
   h += bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
     : '<div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
   box.innerHTML = h + "</div>"; box.style.display = "block";
   s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
+  supMarcas = {}; supMarBloq = bloq;
+  Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2){ var v = String(s.coment[k]); (supMarcas[m[0]] = supMarcas[m[0]] || {})[m[1]] = v.indexOf("FALTA") >= 0 ? "FALTA" : "RETARDO"; } });
+  s.dias.forEach(function(d){ supMarPintar(d.fecha); });
   supListasPintar();
   var it = document.getElementById("supSem_" + l); if(it) it.scrollIntoView({block: "start", behavior: "smooth"});
 }
@@ -4295,6 +4323,7 @@ function supConfirmarLista(pw, err){
   if(!s || s.enviada){ err.textContent = "Esa semana ya se envió."; return; }
   if(!supFirmado){ err.textContent = "Falta la firma."; return; }
   var com = {}; s.dias.forEach(function(d){ var e = document.getElementById("supCom_" + d.fecha), t = e ? e.value.trim().slice(0, 300) : ""; if(t) com[d.fecha] = t; });
+  Object.keys(supMarcas).forEach(function(f){ Object.keys(supMarcas[f]).forEach(function(p){ com[f + "|" + p] = supMarcas[f][p]; }); });   /* v58: "fecha|RPE": FALTA / RETARDO */
   var acc = {accion: "firmarLista", id: _cbNuevoId(), lunes: supLunes, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), firma: _supFirmaPng(), coment: com, env: false};
   acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
   var previo = lisAcc.slice();
