@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-07T14:52:40.137Z",
+ "generado": "2026-12-08T14:09:12.666Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
    "folio": "",
-   "estado": "Pendiente compañero",
+   "estado": "Vencido",
    "creado": "2026-12-07T05:36:38.265Z",
    "vence": "2026-12-08T14:08:19.954Z",
    "D": "2026-12-08T06:00:00.000Z",
@@ -23,7 +23,9 @@
    "fechaAut2": "",
    "motivo": "",
    "pago": "Pendiente",
-   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08"
+   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08",
+   "pdfNom": "",
+   "pdfCarp": ""
   },
   {
    "id": "Cmxcubowco8709",
@@ -47,12 +49,14 @@
    "fechaAut2": "",
    "motivo": "",
    "pago": "Pendiente",
-   "especial": "Juan Eduardo Hernández Aguilar no tiene turno propio pegado al del día 2026-12-10"
+   "especial": "Juan Eduardo Hernández Aguilar no tiene turno propio pegado al del día 2026-12-10",
+   "pdfNom": "",
+   "pdfCarp": ""
   },
   {
    "id": "Cmxd978m7koc2b",
    "folio": "",
-   "estado": "Pendiente compañero",
+   "estado": "Vencido",
    "creado": "2026-12-07T12:35:41.790Z",
    "vence": "2026-12-08T14:08:19.954Z",
    "D": "2026-12-08T06:00:00.000Z",
@@ -71,7 +75,9 @@
    "fechaAut2": "",
    "motivo": "",
    "pago": "Pendiente",
-   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08"
+   "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08",
+   "pdfNom": "",
+   "pdfCarp": ""
   }
  ]
 }
