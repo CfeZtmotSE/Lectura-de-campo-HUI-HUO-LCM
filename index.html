@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v56</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v57</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v56">
+    <input type="hidden" name="_app_version" value="v57">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3418,7 +3418,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v56", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v57", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3774,7 +3774,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v56";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v57";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3912,13 +3912,25 @@ setTimeout(cbEnviarPendientes, 5000);
 <div class="as-modal" id="supModal"><div class="caja">
   <h3 id="supTitulo" style="margin-top:0;">Autorizar</h3>
   <div id="supResumen" class="as-nota"></div>
-  <div id="supBloqueTmp" style="display:none;">   <!-- v56: puesto temporal y vacaciones -->
-    <label>Puesto temporal (sube o baja de puesto solo entre esas fechas)</label>
-    <select id="supTmpPue"><option value="">Ninguno</option><option value="Operador">Operador</option><option value="Ayudante">Ayudante</option></select>
-    <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Desde</label><input type="date" id="supTmpD"></div><div style="flex:1;"><label>Hasta</label><input type="date" id="supTmpH"></div></div>
-    <label style="margin-top:10px;">Vacaciones (no puede entrar en cambios esos días)</label>
-    <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Del</label><input type="date" id="supVacD"></div><div style="flex:1;"><label>Al</label><input type="date" id="supVacH"></div></div>
-    <p class="as-nota">Deja vacío lo que quieras quitar.</p>
+  <style>input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.6);opacity:1;cursor:pointer;width:22px;height:22px;}</style>
+  <div id="supBloqueTmp" style="display:none;">   <!-- v57: vacaciones y cobertura de puesto separadas -->
+    <div style="display:flex;gap:8px;margin:6px 0 4px;">
+      <button type="button" id="supTabVac" class="as-btn" style="flex:1;padding:8px;" onclick="supTmpModo('vac')">🏖 Vacaciones</button>
+      <button type="button" id="supTabCub" class="as-btn sec" style="flex:1;padding:8px;" onclick="supTmpModo('cub')">🔁 Cubre otro puesto</button>
+    </div>
+    <div id="supTmpVac">
+      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Vacaciones del</label><input type="date" id="supVacD" onchange="supTmpRegreso()"></div><div style="flex:1;"><label>Al</label><input type="date" id="supVacH" onchange="supTmpRegreso()"></div></div>
+      <p id="supTmpReg" class="as-info" style="margin:6px 0;"></p>
+      <label>¿Quién lo cubre? (opcional)</label>
+      <select id="supTmpCubre"></select>
+      <p class="as-nota" id="supTmpCubreNota">Si eliges a alguien de otro puesto, sube a ese puesto solo en esas fechas (ya no tienes que hacerlo aparte).</p>
+    </div>
+    <div id="supTmpCub" style="display:none;">
+      <label>Cubre el puesto de</label>
+      <select id="supTmpPue"><option value="Operador">Operador</option><option value="Ayudante">Ayudante</option></select>
+      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Desde</label><input type="date" id="supTmpD"></div><div style="flex:1;"><label>Hasta</label><input type="date" id="supTmpH"></div></div>
+    </div>
+    <p class="as-nota">Para quitarlo, borra las fechas y confirma.</p>
   </div>
   <div id="supBloqueMotivo" style="display:none;"><label id="supLblMotivo">Motivo del rechazo</label><textarea id="supMotivo" rows="3" maxlength="300"></textarea></div>
   <label id="supLblPass">Contraseña</label>
@@ -4217,7 +4229,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v56";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v57";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4335,6 +4347,32 @@ function _supTmpTxt(rpe){
   if(x && x.vac) t += '<br><span class="as-info">Vacaciones: del ' + _panEsc(x.vac.d) + " al " + _panEsc(x.vac.h) + "</span>";
   return t;
 }
+var supTmpM = "vac";
+function supTmpModo(m){
+  supTmpM = m;
+  document.getElementById("supTmpVac").style.display = m === "vac" ? "block" : "none";
+  document.getElementById("supTmpCub").style.display = m === "cub" ? "block" : "none";
+  document.getElementById("supTabVac").className = "as-btn" + (m === "vac" ? "" : " sec");
+  document.getElementById("supTabCub").className = "as-btn" + (m === "cub" ? "" : " sec");
+}
+/* Día en que regresa: primer turno que le toca por rol después del último día de vacaciones */
+function supTmpRegreso(){
+  var el = document.getElementById("supTmpReg"), u = supAdm ? _asUsuario(supAdm.obj) : null, h = document.getElementById("supVacH").value;
+  if(!u || !h){ el.textContent = ""; return; }
+  var DN = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], n = _norm(u.nom);
+  for(var i = 1; i <= 21; i++){
+    var f = _sumarDias(h, i);
+    for(var t = 1; t <= 3; t++){
+      var e = asEsperados(f, t);
+      if(e && (_norm(e.op) === n || _norm(e.ay) === n)){
+        var p = f.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+        el.textContent = "↩ Regresa a trabajar el " + DN[d.getDay()] + " " + p[2] + "/" + p[1] + "/" + p[0] + " — turno " + AS_TURNOS[t].n + " (" + AS_TURNOS[t].h + ")" + (t === 1 ? ", entra la noche anterior a las 23:00" : "") + ".";
+        return;
+      }
+    }
+  }
+  el.textContent = "No encontré su siguiente turno en el rol.";
+}
 function supAdmAbrir(op, obj){
   if(!supUser) return;
   if(!supUser.llave){ alert("Tu usuario aún no tiene llave: vuelve a crear tu contraseña (ver aviso en la pantalla principal)."); return; }
@@ -4349,8 +4387,13 @@ function supAdmAbrir(op, obj){
   var tb = document.getElementById("supBloqueTmp"); tb.style.display = op === "temporal" ? "block" : "none";
   if(op === "temporal"){
     var x = _asUsuario(obj) || {};
-    document.getElementById("supTmpPue").value = x.pt ? x.pt.p : ""; document.getElementById("supTmpD").value = x.pt ? x.pt.d : ""; document.getElementById("supTmpH").value = x.pt ? x.pt.h : "";
+    document.getElementById("supTmpPue").value = x.pt ? x.pt.p : (x.pue === "Operador" ? "Ayudante" : "Operador");
+    document.getElementById("supTmpD").value = x.pt ? x.pt.d : ""; document.getElementById("supTmpH").value = x.pt ? x.pt.h : "";
     document.getElementById("supVacD").value = x.vac ? x.vac.d : ""; document.getElementById("supVacH").value = x.vac ? x.vac.h : "";
+    var cs = document.getElementById("supTmpCubre");
+    cs.innerHTML = '<option value="">— Nadie / lo veo después —</option>' + asUsuarios.filter(function(y){ return y.rpe !== x.rpe && y.rol !== "supervisor"; })
+      .map(function(y){ return '<option value="' + _panEsc(y.rpe) + '">' + _panEsc(y.nom) + " (" + _panEsc(y.pue) + ")</option>"; }).join("");
+    supTmpModo(x.pt && !x.vac ? "cub" : "vac"); supTmpRegreso();
   }
   supAdm = {op: op, obj: obj}; supModo = "admin";
   document.getElementById("supTitulo").textContent = "Confirmar acción";
@@ -4363,21 +4406,38 @@ function supAdmAbrir(op, obj){
 function supConfirmarAdmin(pw, err){
   var a = supAdm; if(!a){ supCerrar(); return; }
   var obj = a.obj;
-  if(a.op === "temporal"){   /* v56: RPE|puesto|desde|hasta|vacDel|vacAl (va dentro de obj, que queda firmado con la llave) */
-    var pp = document.getElementById("supTmpPue").value, d1 = document.getElementById("supTmpD").value, h1 = document.getElementById("supTmpH").value;
-    var d2 = document.getElementById("supVacD").value, h2 = document.getElementById("supVacH").value;
-    if(pp && (!d1 || !h1)) { err.textContent = "Pon las fechas desde y hasta del puesto temporal."; return; }
-    if(!pp){ d1 = ""; h1 = ""; }
-    if((d2 && !h2) || (!d2 && h2)) { err.textContent = "Pon las dos fechas de vacaciones (o ninguna)."; return; }
-    if((pp && d1 > h1) || (d2 && d2 > h2)) { err.textContent = "La fecha final debe ser igual o posterior a la inicial."; return; }
-    obj = [a.obj, pp, d1, h1, d2, h2].join("|");
+  var extra = null;
+  if(a.op === "temporal"){   /* v57: obj = RPE|puesto|desde|hasta|vacDel|vacAl (va dentro de obj, firmado con la llave); se conserva lo que no se edita */
+    var x = _asUsuario(a.obj) || {}, ptP = x.pt ? x.pt.p : "", ptD = x.pt ? x.pt.d : "", ptH = x.pt ? x.pt.h : "", vD = x.vac ? x.vac.d : "", vH = x.vac ? x.vac.h : "";
+    if(supTmpM === "vac"){
+      vD = document.getElementById("supVacD").value; vH = document.getElementById("supVacH").value;
+      if((vD && !vH) || (!vD && vH)) { err.textContent = "Pon las dos fechas de vacaciones (o ninguna para quitarlas)."; return; }
+      if(vD && vD > vH) { err.textContent = "La fecha final debe ser igual o posterior a la inicial."; return; }
+      var cr = document.getElementById("supTmpCubre").value;
+      if(cr && vD){
+        var y = _asUsuario(cr) || {};
+        if(asVac(y, vD) || asVac(y, vH)) { err.textContent = y.nom + " también está de vacaciones en esas fechas."; return; }
+        if(y.pue !== x.pue) extra = [y.rpe, x.pue, vD, vH, y.vac ? y.vac.d : "", y.vac ? y.vac.h : ""].join("|");   // sube/baja al puesto de quien sale
+      }
+    } else {
+      ptP = document.getElementById("supTmpPue").value; ptD = document.getElementById("supTmpD").value; ptH = document.getElementById("supTmpH").value;
+      if((ptD && !ptH) || (!ptD && ptH)) { err.textContent = "Pon las dos fechas (o ninguna para quitarlo)."; return; }
+      if(ptD && ptD > ptH) { err.textContent = "La fecha final debe ser igual o posterior a la inicial."; return; }
+      if(!ptD) ptP = "";
+    }
+    obj = [a.obj, ptP, ptD, ptH, vD, vH].join("|");
   }
   var acc = {accion: "admin", id: _cbNuevoId(), op: a.op, obj: obj, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString()};
   acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
   document.getElementById("supOk").disabled = true;
+  var llave = _llaveHex(pw, supUser.salt);
+  function listo(){ document.getElementById("supOk").disabled = false; supAdm = null; supCerrar();
+    alert("✔ Acción enviada. El servidor la aplica en unos minutos (hasta 10) y el panel se actualiza solo."); }
   asEnviarAdm(acc, function(){
-    document.getElementById("supOk").disabled = false; supAdm = null; supCerrar();
-    alert("✔ Acción enviada. El servidor la aplica en unos minutos (hasta 10) y el panel se actualiza solo.");
+    if(!extra){ listo(); return; }
+    var acc2 = {accion: "admin", id: _cbNuevoId(), op: "temporal", obj: extra, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString()};
+    acc2.prueba = supPrueba(acc2, llave);
+    asEnviarAdm(acc2, listo, function(m){ document.getElementById("supOk").disabled = false; err.textContent = "Las vacaciones sí se enviaron, pero no la cobertura: " + m; });
   }, function(m){ document.getElementById("supOk").disabled = false; err.textContent = m; });
 }
 window.addEventListener("online", lisEnviarPendientes);
