@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v53</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v54</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v53">
+    <input type="hidden" name="_app_version" value="v54">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3238,6 +3238,8 @@ function asPintar(){
   document.getElementById("asEnvio").innerHTML = pend.length
     ? "📨 Días por enviar: " + pend.sort().join(", ") + " (se envían solos después de las 7:00 del día siguiente)."
     : "✔ Todo lo de días anteriores ya se envió.";
+  var ue = ""; try{ ue = localStorage.getItem("asUltimoErrorEnvio") || ""; }catch(e){}
+  if(pend.length && ue) document.getElementById("asEnvio").innerHTML += "<br><span style='color:#ff6b6b'>⚠ Último intento de envío falló: " + ue.replace(/</g, "&lt;") + "</span>";
 }
 function _asMomento(fecha, hhmm, masDias){ var p = fecha.split("-"), h = hhmm.split(":"); return new Date(+p[0], +p[1]-1, +p[2] + (masDias||0), +h[0], +h[1]); }
 function asYaPaso(fecha, t){ return new Date() >= _asMomento(fecha, AS_TURNOS[t].ini, 0); }
@@ -3411,7 +3413,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v53", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
+  var paquete = {tipo: "ASISTENCIA", version: "v54", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), entradas: dia.e};
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3426,9 +3428,11 @@ function asEnviarPendientes(){
       // limpiar días enviados de hace más de 21 días
       var lim = _sumarDias(_f(new Date()), -21);
       Object.keys(x.dias).forEach(function(k){ if(k < lim && x.dias[k].env) delete x.dias[k]; });
-      _asEscribir(x); _asEnviando = false; asPintar(); asEnviarPendientes();
+      _asEscribir(x); _asEnviando = false; try{ localStorage.removeItem("asUltimoErrorEnvio"); }catch(e){} asPintar(); asEnviarPendientes();
     })
-    .catch(function(){ _asEnviando = false; });
+    .catch(function(err){ _asEnviando = false;   /* v54: guardar el motivo para verlo en la pestaña Asistencia */
+      try{ localStorage.setItem("asUltimoErrorEnvio", new Date().toLocaleString("es-MX") + " — " + (err && err.message ? err.message : String(err))); }catch(e){}
+      asPintar(); });
 }
 window.addEventListener("online", asEnviarPendientes);
 setInterval(asEnviarPendientes, 15 * 60 * 1000);
@@ -3765,7 +3769,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v53";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v54";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4200,7 +4204,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v53";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v54";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
