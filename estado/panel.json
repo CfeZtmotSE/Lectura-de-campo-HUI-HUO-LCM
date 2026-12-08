@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-08T16:29:10.963Z",
+ "generado": "2026-12-08T17:02:31.703Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -9,7 +9,11 @@
    "activo": true,
    "conPass": true,
    "fechaPass": "2026-12-06",
-   "ultAsis": null,
+   "ultAsis": {
+    "fecha": "2026-12-06",
+    "turno": "Vespertino",
+    "equipo": "Computadora de operadores (archivo local)"
+   },
    "cambiosMes": 3,
    "rechazos": 0
   },
@@ -24,7 +28,7 @@
    "ultAsis": {
     "fecha": "2026-12-05",
     "turno": "Vespertino",
-    "equipo": "otro equipo"
+    "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -64,7 +68,7 @@
    "ultAsis": {
     "fecha": "2026-12-05",
     "turno": "Vespertino",
-    "equipo": "otro equipo"
+    "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -94,9 +98,9 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-05",
+    "fecha": "2026-12-06",
     "turno": "Matutino",
-    "equipo": "otro equipo"
+    "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -110,9 +114,9 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-05",
+    "fecha": "2026-12-06",
     "turno": "Matutino",
-    "equipo": "otro equipo"
+    "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -148,6 +152,13 @@
    "nombre": "Computadora de operadores",
    "por": "Alejandro I. Navarro Montes",
    "fecha": "2026-12-07T14:52:36.779Z",
+   "activo": true
+  },
+  {
+   "id": "cb3aa1e0e25a",
+   "nombre": "Computadora de operadores (archivo local)",
+   "por": "Alejandro I. Navarro Montes",
+   "fecha": "2026-12-08",
    "activo": true
   }
  ],
