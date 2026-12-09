@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-08T17:02:31.703Z",
+ "generado": "2026-12-09T13:09:17.626Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -26,7 +26,7 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-05",
+    "fecha": "2026-12-08",
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
@@ -41,7 +41,11 @@
    "activo": true,
    "conPass": true,
    "fechaPass": "2026-12-07",
-   "ultAsis": null,
+   "ultAsis": {
+    "fecha": "2026-12-08",
+    "turno": "Vespertino",
+    "equipo": "Computadora de operadores (archivo local)"
+   },
    "cambiosMes": 0,
    "rechazos": 0
   },
@@ -98,7 +102,7 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-06",
+    "fecha": "2026-12-08",
     "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
@@ -114,7 +118,7 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-06",
+    "fecha": "2026-12-08",
     "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
