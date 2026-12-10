@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.2</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.3</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v61.2">
+    <input type="hidden" name="_app_version" value="v61.3">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v61.2", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v61.3", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3891,7 +3891,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.2";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.3";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3933,7 +3933,7 @@ function cbPintarLista(){
       (c.modif ? "<br><span class='as-info'>✏️ " + c.modif + "</span>" : "") +
       (e === "Pendiente firmas" ? "<br><span class='as-nota'>Firmas: " + c.A + (c.firmoA ? " ✔" : " pendiente") + " · " + c.B + (c.firmoB ? " ✔" : " pendiente") + "</span>" : "") +
       (c.motivo ? "<br><span class='as-falta'>Motivo: " + c.motivo + "</span>" : "") +
-      (c.pago && e === "Autorizado" ? "<br><span class='as-nota'>Pago: " + c.pago + "</span>" : "") +
+      (e === "Autorizado" && (c.pago || c.cubierto) ? "<br><span class='" + (c.pago === "Sin pagar" || c.cubierto === "No cubierto" ? "as-falta" : "as-nota") + "'>" + (c.cubierto ? "Cobertura: " + c.cubierto + " · " : "") + "Pago: " + (c.pago || "Pendiente") + "</span>" : "") +   // v61.3
       (e === "Pendiente compañero" ? '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmarB\',\'' + c.id + '\')">✍ Firmar como compañero</button>' : "") +
       (e === "Pendiente firmas" ? (c.firmoA ? "" : '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmar\',\'' + c.id + '\',\'A\')">✍ Firmar: ' + c.A + '</button> ') + (c.firmoB ? "" : '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmar\',\'' + c.id + '\',\'B\')">✍ Firmar: ' + c.B + '</button>') : "") +
       (cbEditable(c, e) ? '<br>' + (_cbIni(String(c.D).slice(0, 10), c.tA) - Date.now() >= 24 * 3600000 ? '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbModificarIniciar(\'' + c.id + '\')">✏️ Modificar</button>' : '') + '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'cancelarP\',\'' + c.id + '\')">✖ Cancelar</button>' : "") + "</div>";
@@ -4359,7 +4359,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.2";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.3";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4542,7 +4542,7 @@ function supIncPintar(){
       .sort(function(a, b){ return a.D < b.D ? 1 : -1; }).slice(0, 60);
     h += "<h4 style='margin:12px 0 4px;'>📝 Cambios</h4>" + (cs.length ? cs.map(function(c){
       return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(cbEstadoVista(c)) + "</b>" + (c.folio ? " · Folio " + _panEsc(c.folio) : "") +
-        "<br>" + _panEsc(c.A) + " cambia el turno " + c.tA + " del " + _cbDiaTxt(String(c.D).slice(0, 10)) + "; lo cubre " + _panEsc(c.B) + " y se paga el turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) + (c.modif ? "<br>✏️ " + _panEsc(c.modif) : "") + (c.motivo ? '<br><span class="as-nota">' + _panEsc(c.motivo) + "</span>" : "") + "</div></div>";
+        "<br>" + _panEsc(c.A) + " cambia el turno " + c.tA + " del " + _cbDiaTxt(String(c.D).slice(0, 10)) + "; lo cubre " + _panEsc(c.B) + " y se paga el turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) + (cbEstadoVista(c) === "Autorizado" ? "<br>Cobertura: " + _panEsc(c.cubierto || "Pendiente") + " · Pago: " + _panEsc(c.pago || "Pendiente") : "") + (c.modif ? "<br>✏️ " + _panEsc(c.modif) : "") + (c.motivo ? '<br><span class="as-nota">' + _panEsc(c.motivo) + "</span>" : "") + "</div></div>";
     }).join("") : '<p class="as-nota">Sin cambios con ese filtro.</p>');
   }
   el.innerHTML = h;

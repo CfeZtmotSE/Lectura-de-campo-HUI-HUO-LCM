@@ -25,7 +25,8 @@ var CB_COLS = ['Folio', 'Estado', 'Creado', 'D', 'tA', 'nA', 'A', 'rpeA', 'E', '
                'Firma A', 'Firma B', 'Firmado B', 'Autorizó', 'Firma autoriza', 'Fecha aut.', 'Motivo rechazo',
                'Pago', 'PDF', 'Id', 'Vence', 'Especial',
                'Autorizó 2', 'Firma autoriza 2', 'Fecha aut. 2',   // v46 (3B): segunda firma de supervisor
-               'Modifica'];   // v61: texto de la modificación (quién, cuándo y por qué)
+               'Modifica',   // v61: texto de la modificación (quién, cuándo y por qué)
+               'Cubierto'];   // v61.3: Cubierto / No cubierto / Sin lista (B entró a cubrir el turno del día D)
 var CB_I = {};
 CB_COLS.forEach(function (c, i) { CB_I[c] = i; });   // índice (base 0) por nombre de columna
 var CB_HOJA_EST = 'Estadistica Cambios';
@@ -241,7 +242,7 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), cubierto: g('Cubierto'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
       pdfNom: g('PDF') ? cbPdfNombre(cbFilaACambio(f)) : '', pdfCarp: g('PDF') ? cbPdfCarpeta(g('Creado') || g('Fecha aut.')) : ''});   // v49: solo nombre y carpeta, nunca el enlace
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
@@ -584,44 +585,75 @@ function cbReintentarPdfs(ctx) {
   return pdfs.length;
 }
 
-/* ---------- pago: después del día E se revisa la pestaña Asistencia ---------- */
-function cbEntroPagando(asis, c) {
-  var turno = AS_TURNOS[+c.tB][0], b = _asNorm(c.B), rpe = String(c.rpeA).toUpperCase();
+/* ---------- pago y cobertura: después del día se revisa la pestaña Asistencia ---------- */
+/* v61.3: fecha de una celda (texto, Date o ISO) como AAAA-MM-DD de Monterrey */
+function cbFechaCelda(x) {
+  if (x instanceof Date) return _asF(x);
+  var s = String(x || '');
+  if (/T\d\d:/.test(s)) { var d = new Date(s); if (!isNaN(d)) return _asF(d); }
+  return s.slice(0, 10);
+}
+/* ¿entró `rpe` el día `fecha` en el turno `t`, cubriendo a `nomCubierto` (o sin anotar a quién)? */
+function cbEntro(asis, fecha, t, rpe, nomCubierto) {
+  var turno = AS_TURNOS[+t][0], n = _asNorm(nomCubierto), r1 = String(rpe).toUpperCase(), F = cbFechaCelda(fecha);
   for (var k = 1; k < asis.length; k++) {
     var r = asis[k];
-    if (String(r[0]) !== String(c.E) || r[1] !== turno || String(r[5]).toUpperCase() !== rpe) continue;
-    if (!r[9] || _asNorm(r[9]) === b) return true;     // cubriendo a B (si no anotó a quién cubre, se acepta)
+    if (cbFechaCelda(r[0]) !== F || r[1] !== turno || String(r[5]).toUpperCase() !== r1) continue;
+    if (!r[9] || _asNorm(r[9]) === n) return true;
   }
   return false;
 }
+function cbEntroPagando(asis, c) { return cbEntro(asis, c.E, c.tB, c.rpeA, c.B); }     // A trabaja el turno de B el día E
+function cbEntroCubriendo(asis, c) { return cbEntro(asis, c.D, c.tA, c.rpeB, c.A); }   // v61.3: B trabaja el turno de A el día D
 function cbRevisarPagos(ctx, hoyIso) {
   var hoy = hoyIso || _asF(new Date()), cand = [];
   for (var i = 1; i < ctx.v.length; i++) {
     var f = ctx.v[i];
-    if (f[CB_I['Estado']] === 'Autorizado' && (f[CB_I['Pago']] || 'Pendiente') === 'Pendiente' && hoy > String(f[CB_I['E']])) cand.push(i);
+    if (f[CB_I['Estado']] !== 'Autorizado') continue;
+    var pagoP = (f[CB_I['Pago']] || 'Pendiente') === 'Pendiente' && hoy > cbFechaCelda(f[CB_I['E']]);
+    var cubP = !f[CB_I['Cubierto']] && hoy > cbFechaCelda(f[CB_I['D']]);
+    if (pagoP || cubP) cand.push({i: i, pago: pagoP, cub: cubP});
   }
   if (!cand.length) return false;
   var asis = ctx.asis || SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
-  var sinPagar = [], hubo = false;
-  cand.forEach(function (i) {
-    var f = ctx.v[i], c = cbFilaACambio(f), E = String(c.E);
-    var hayLista = asis.some(function (r, k) { return k > 0 && String(r[0]) === E; });
-    if (!hayLista && hoy < _asMasDias(E, 3)) return;            // la lista del día E aún no llega: se espera hasta 3 días
-    var pago = cbEntroPagando(asis, c) ? 'Pagado' : 'Sin pagar';
-    ctx.h.getRange(i + 1, CB_I['Pago'] + 1).setValue(pago);
-    f[CB_I['Pago']] = pago; hubo = true;
-    if (pago === 'Sin pagar') sinPagar.push(c);
+  var hayLista = function (F) { return asis.some(function (r, k) { return k > 0 && cbFechaCelda(r[0]) === F; }); };
+  var sinPagar = [], sinCubrir = [], hubo = false;
+  cand.forEach(function (x) {
+    var f = ctx.v[x.i], c = cbFilaACambio(f);
+    if (x.pago) {
+      var E = cbFechaCelda(c.E), hayE = hayLista(E);
+      if (hayE || hoy >= _asMasDias(E, 3)) {            // la lista del día E aún no llega: se espera hasta 3 días
+        var pago = !hayE ? 'Sin lista' : cbEntroPagando(asis, c) ? 'Pagado' : 'Sin pagar';   // v61.3: sin lista no se acusa
+        ctx.h.getRange(x.i + 1, CB_I['Pago'] + 1).setValue(pago);
+        f[CB_I['Pago']] = pago; hubo = true;
+        if (pago === 'Sin pagar') sinPagar.push(c);
+      }
+    }
+    if (x.cub) {
+      var D = cbFechaCelda(c.D), hay = hayLista(D);
+      if (hay || hoy >= _asMasDias(D, 3)) {
+        var cu = !hay ? 'Sin lista' : cbEntroCubriendo(asis, c) ? 'Cubierto' : 'No cubierto';   // sin lista (días antes del sistema): no se acusa
+        ctx.h.getRange(x.i + 1, CB_I['Cubierto'] + 1).setValue(cu);
+        f[CB_I['Cubierto']] = cu; hubo = true;
+        if (cu === 'No cubierto') sinCubrir.push(c);
+      }
+    }
   });
   if (sinPagar.length) {
     MailApp.sendEmail(AS_CORREO, 'CAMBIOS HUI: ' + sinPagar.length + ' cambio(s) SIN PAGAR',
       'No se encontró la entrada de quien debía pagar el turno (revisada la pestaña Asistencia):\n\n' + sinPagar.map(function (c) {
-        return '- Nº ' + c.folio + ': ' + c.A + ' debía pagar a ' + c.B + ' el turno ' + c.tB + ' (' + AS_TURNOS[+c.tB][0] + ') del ' + c.E +
-          ' (' + c.B + ' cubrió su turno ' + c.tA + ' del ' + c.D + ').';
+        return '- Nº ' + c.folio + ': ' + c.A + ' debía pagar a ' + c.B + ' el turno ' + c.tB + ' (' + AS_TURNOS[+c.tB][0] + ') del ' + cbFechaCelda(c.E) +
+          ' (' + c.B + ' cubrió su turno ' + c.tA + ' del ' + cbFechaCelda(c.D) + ').';
       }).join('\n') + '\n\nSi sí trabajó y solo falta el registro, corrige la pestaña Asistencia y cambia "Pago" a Pagado en la pestaña Cambios.');
+  }
+  if (sinCubrir.length) {
+    MailApp.sendEmail(AS_CORREO, 'CAMBIOS HUI: ' + sinCubrir.length + ' cambio(s) NO CUBIERTO(S)',
+      'No se encontró la entrada de quien debía cubrir el turno (revisada la pestaña Asistencia):\n\n' + sinCubrir.map(function (c) {
+        return '- Nº ' + c.folio + ': ' + c.B + ' debía cubrir a ' + c.A + ' el turno ' + c.tA + ' (' + AS_TURNOS[+c.tA][0] + ') del ' + cbFechaCelda(c.D) + '.';
+      }).join('\n') + '\n\nSi sí lo cubrió y solo falta el registro, corrige la pestaña Asistencia y cambia "Cubierto" a Cubierto en la pestaña Cambios.');
   }
   return hubo;
 }
-/* A mano si hace falta */
 function cbRevisarPagosManual() {
   var ss = SpreadsheetApp.openById(AS_SHEET_ID), ctx = cbContexto(ss.getSheetByName(CB_HOJA), null);
   if (cbRevisarPagos(ctx)) { cbEscribirEstadistica(ctx); cbPublicarCambios(); }
