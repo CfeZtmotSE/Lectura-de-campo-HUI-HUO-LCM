@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-08T20:30:28.679Z",
+ "generado": "2026-12-10T14:38:25.930Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -99,6 +99,12 @@
    "hash": "0cf824b746a86bdbcabe23d994c2ee12754fe47c6287d4829fc6fbde2266f321",
    "it": 20000,
    "llave": true
+  },
+  {
+   "rpe": "GE97J",
+   "nom": "Juan Pablo Ayala Almaguer",
+   "pue": "Ayudante",
+   "rol": "cobertura"
   }
  ],
  "equipos": [
