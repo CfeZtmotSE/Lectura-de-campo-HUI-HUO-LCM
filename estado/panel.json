@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-09T14:09:11.536Z",
+ "generado": "2026-12-10T13:09:13.267Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -167,6 +167,12 @@
   }
  ],
  "bitacora": [
+  {
+   "fecha": "2026-12-10 07:09",
+   "tipo": "Asistencia NO guardada (archivo abierto fuera de su lugar)",
+   "rpe": "",
+   "detalle": "Día 2026-12-09 · equipo cb3aa1e0e25a · ruta recibida: file:///C:/Users/Operador%20HUI/Desktop/Lecturas%20de%20Campo.html · ruta autorizada: file:///c:/users/operador hui/desktop/lectura de campo hui h"
+  },
   {
    "fecha": "2026-12-09 08:09",
    "tipo": "Asistencia NO guardada (archivo abierto fuera de su lugar)",
