@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10T13:09:13.267Z",
+ "generado": "2026-12-10T14:32:13.486Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -10,7 +10,7 @@
    "conPass": true,
    "fechaPass": "2026-12-06",
    "ultAsis": {
-    "fecha": "2026-12-06",
+    "fecha": "2026-12-09",
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
@@ -70,8 +70,8 @@
    "conPass": true,
    "fechaPass": "2026-12-04",
    "ultAsis": {
-    "fecha": "2026-12-05",
-    "turno": "Vespertino",
+    "fecha": "2026-12-09",
+    "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
@@ -86,9 +86,9 @@
    "conPass": true,
    "fechaPass": "2026-12-04",
    "ultAsis": {
-    "fecha": "2026-12-04",
-    "turno": "Vespertino",
-    "equipo": ""
+    "fecha": "2026-12-09",
+    "turno": "Matutino",
+    "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
    "rechazos": 0
@@ -146,6 +146,22 @@
    "conPass": true,
    "fechaPass": "2026-12-07",
    "ultAsis": null,
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "GE97J",
+   "nom": "Juan Pablo Ayala Almaguer",
+   "pue": "Ayudante",
+   "rol": "cobertura",
+   "activo": false,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": {
+    "fecha": "2026-12-09",
+    "turno": "Vespertino",
+    "equipo": "Computadora de operadores (archivo local)"
+   },
    "cambiosMes": 0,
    "rechazos": 0
   }
