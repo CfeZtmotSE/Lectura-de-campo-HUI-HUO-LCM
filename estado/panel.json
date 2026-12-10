@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10T14:32:13.486Z",
+ "generado": "2026-12-10T14:39:24.876Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -154,7 +154,7 @@
    "nom": "Juan Pablo Ayala Almaguer",
    "pue": "Ayudante",
    "rol": "cobertura",
-   "activo": false,
+   "activo": true,
    "conPass": false,
    "fechaPass": "",
    "ultAsis": {
