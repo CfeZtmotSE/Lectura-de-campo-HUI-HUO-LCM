@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.6</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.7</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v61.6">
+    <input type="hidden" name="_app_version" value="v61.7">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v61.6", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v61.7", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3617,6 +3617,39 @@ function cbTodos(){
   return res;
 }
 /* v61.6: contador de firmas. Trabajadores (A y B) = x/2; con supervisores = x/4 */
+/* v61.7: vista previa de la boleta con el mismo formato que el PDF oficial (sin firmas: las imágenes nunca se publican) */
+function cbBoletaVer(id){
+  var c = null; cbTodos().forEach(function(x){ if(x.id === id) c = x; }); if(!c){ alert("No encontré ese cambio."); return; }
+  var esc = function(x){ return String(x === undefined || x === null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var fec = function(x){ var d = _cbFechaDia(x).split("-"); return d.length === 3 ? d[2] + "/" + d[1] + "/" + d[0] : esc(x); };
+  var v = function(x){ return '<span class="v">&nbsp;' + esc(x) + '&nbsp;</span>'; };
+  var ok = function(b){ return b ? "✔ firmó" : "pendiente"; };
+  var fa = c.firmoA !== undefined && c.firmoA !== "" ? !!c.firmoA : true;
+  var fb = c.firmoB !== undefined && c.firmoB !== "" ? !!c.firmoB : (c.estado === "Pendiente autorización" || c.estado === "Autorizado");
+  var aviso = '<div class="av"><b>VISTA PREVIA</b> — así quedará la boleta. Las firmas se ponen en el PDF oficial que llega por correo.<br>' +
+    'Solicitante: ' + ok(fa) + ' · Con quien se cambia: ' + ok(fb) + ' · Supervisores: ' + ((c.autorizo ? 1 : 0) + (c.autorizo2 ? 1 : 0)) + '/2' +
+    ' · Estado: ' + esc(cbEstadoVista(c)) + ' &nbsp; <button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>';
+  var bol = '<div class="bol"><div class="nf">N&ordm; ' + esc(c.folio || "—") + '</div>' +
+    '<div class="c b">ZONA DE TRANSMISION MONTERREY ORIENTE</div><div class="c b" style="margin-top:6px">BOLETA DE CAMBIO ECONOMICO</div>' +
+    '<div class="c b" style="margin-top:8px">SUBESTACION HUINALA</div>' +
+    '<div style="margin-top:14px">ING. GUILLERMO RAM&Iacute;REZ DEL ANGEL<br>SUPERINTENDENTE DE ZONA III</div>' +
+    '<div style="margin-top:4px">PRESENTE.-<span style="float:right">FECHA: ' + v(fec(c.creado || _f(new Date()))) + '</span></div>' +
+    '<p>POR MEDIO DEL PRESENTE EL SR. ' + v(c.A) + ' R.P.E ' + v(c.rpeA) + '<br>SOLICITA LE SEA AUTORIZADO UN CAMBIO ECONOMICO DEL TURNO No. ' + v(c.tA) + ' DIA ' + v(fec(c.D)) +
+    '<br>SIENDO SU ASISTENCIA No. ' + v(c.nA) + ' MISMO QUE PAGARA EL SR. ' + v(c.B) + '<br>R.P.E ' + v(c.rpeB) + ' CON EL TURNO No. ' + v(c.tB) + ' DEL DIA ' + v(fec(c.E)) +
+    '<br>SIENDO SU ASISTENCIA No. ' + v(c.nB) + '</p><div class="c" style="margin:12px 0 6px">ATENTAMENTE</div>' +
+    '<table class="fi"><tr><td><div class="fb"></div>FIRMA DEL SOLICITANTE</td><td><div class="fb"></div>AUTORIZA</td><td><div class="fb"></div>CON QUIEN SE CAMBIA</td></tr>' +
+    '<tr><td><div class="fb"></div>SECRETARIO DE TRABAJO<br>SECCION 140</td><td><div class="fb"></div>SUPERVISOR</td><td><div class="fb"></div>Vo. Bo. OFICINA DE<br>RECURSOS HUMANOS</td></tr></table></div>';
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vista previa boleta</title><style>' +
+    '@page{size:11in 8.5in;margin:0.4in}body{font-family:Arial;font-size:11pt;margin:0;background:#fff;color:#000}' +
+    '.av{background:#fff3cd;border:1px solid #e0c060;padding:8px 12px;font-size:10pt;margin:8px}@media print{.av{display:none}}' +
+    '.bol{padding:10px 40px 0;position:relative;max-width:10in}.c{text-align:center}.b{font-weight:bold;font-size:12pt}' +
+    '.nf{position:absolute;right:40px;top:10px;font-weight:bold;font-size:12pt}p{line-height:2;margin:12px 0 0}.v{border-bottom:1px solid #000;font-weight:bold}' +
+    '.fi{width:100%;border-collapse:collapse;text-align:center;font-size:9.5pt}.fi td{width:33%;padding:0 14px;vertical-align:bottom}' +
+    '.fb{height:56px;border-bottom:1px solid #000;margin-bottom:2px}</style></head><body>' + aviso + bol + '</body></html>';
+  var w = window.open("", "_blank");
+  if(!w){ alert("El navegador bloqueó la ventana. Permite las ventanas emergentes para ver la vista previa."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
 function cbFirmasTrab(c){
   var a = c.firmoA !== undefined && c.firmoA !== "" ? !!c.firmoA : true;
   var b = c.firmoB !== undefined && c.firmoB !== "" ? !!c.firmoB : (c.estado === "Pendiente autorización" || c.estado === "Autorizado");
@@ -3900,7 +3933,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.6";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.7";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -3945,7 +3978,8 @@ function cbPintarLista(){
       /* v61.4: cobertura y pago solo los ven los supervisores (Supervisor › Incidencias) */
       (e === "Pendiente compañero" ? '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmarB\',\'' + c.id + '\')">✍ Firmar como compañero</button>' : "") +
       (e === "Pendiente firmas" ? (c.firmoA ? "" : '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmar\',\'' + c.id + '\',\'A\')">✍ Firmar: ' + c.A + '</button> ') + (c.firmoB ? "" : '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'firmar\',\'' + c.id + '\',\'B\')">✍ Firmar: ' + c.B + '</button>') : "") +
-      (cbEditable(c, e) ? '<br>' + (_cbIni(String(c.D).slice(0, 10), c.tA) - Date.now() >= 24 * 3600000 ? '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbModificarIniciar(\'' + c.id + '\')">✏️ Modificar</button>' : '') + '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'cancelarP\',\'' + c.id + '\')">✖ Cancelar</button>' : "") + "</div>";
+      '<br>' + '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbBoletaVer(\'' + c.id + '\')">📄 Vista previa</button> ' +   // v61.7
+      (cbEditable(c, e) ? ' ' + (_cbIni(String(c.D).slice(0, 10), c.tA) - Date.now() >= 24 * 3600000 ? '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbModificarIniciar(\'' + c.id + '\')">✏️ Modificar</button>' : '') + '<button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="cbIniciar(\'cancelarP\',\'' + c.id + '\')">✖ Cancelar</button>' : "") + "</div>";
   }).join("") : '<p class="as-nota">No hay cambios con ese filtro.</p>';
   document.getElementById("cbGenerado").textContent = cbPub.generado ? "Lista publicada: " + cbPub.generado : "Aún no se ha cargado la lista publicada.";
   cbEstadoEnvio();
@@ -4198,6 +4232,7 @@ function supPintar(){
       (c.estado === "Autorizado" ? "<br><span class='as-nota'>Ya lo firmó " + c.autorizo + " (1/2). Con tu firma se genera y envía el PDF.</span>" : "") +
       "<br>" + c.A + " cambia el turno " + c.tA + " del " + _cbDiaTxt(c.D) + "; " + c.B + " lo cubre y " + c.A + " paga el turno " + c.tB + " del " + _cbDiaTxt(c.E) + "." +
       '<br><a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="supDetalle(\'' + c.id + '\')">Ver detalle</a>' +
+      ' · <a href="javascript:void(0)" style="color:var(--accent2); font-size:.82rem;" onclick="cbBoletaVer(\'' + c.id + '\')">📄 Vista previa de la boleta</a>' +
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
   }).join("") : '<p class="as-nota">No hay cambios pendientes de tu firma.</p>';
   document.getElementById("supCntPend").textContent = lis.length ? String(lis.length) : "";
@@ -4368,7 +4403,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.6";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.7";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
