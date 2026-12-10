@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.4</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.5</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v61.4">
+    <input type="hidden" name="_app_version" value="v61.5">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v61.4", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v61.5", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3528,6 +3528,8 @@ function _cbLeer(){ try{ var t = localStorage.getItem(CB_CLAVE); if(t){ var o = 
 function _cbGuardar(){ try{ localStorage.setItem(CB_CLAVE, JSON.stringify({pub: cbPub, acc: cbAcc})); return true; }catch(e){ return false; } }
 function _cbNuevoId(){ return "C" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 var _CB_DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+/* v61.5: el servidor a veces publica la fecha como instante ISO (celda tipo fecha): se pasa a AAAA-MM-DD local */
+function _cbFechaDia(x){ var s = String(x || ""); if(/T\d\d:/.test(s)){ var d = new Date(s); if(!isNaN(d)) return _f(d); } return s.slice(0, 10); }
 function _cbDiaTxt(f){ var p = f.split("-"); return _CB_DIAS[new Date(+p[0], +p[1]-1, +p[2]).getDay()] + " " + f; }
 function _cbSemana(f){ var p = f.split("-"), dow = (new Date(+p[0], +p[1]-1, +p[2]).getDay() + 6) % 7; return _sumarDias(f, -dow); }
 function _cbIni(f, t){ return _asMomento(f, AS_TURNOS[t].ini, 0).getTime(); }
@@ -3564,7 +3566,7 @@ function cbEstadoVista(c){
   return c.estado;
 }
 function cbTodos(){
-  var res = cbPub.cambios.map(function(c){ var o = {}; for(var k in c) o[k] = c[k]; return o; });
+  var res = cbPub.cambios.map(function(c){ var o = {}; for(var k in c) o[k] = c[k]; o.D = _cbFechaDia(o.D); o.E = _cbFechaDia(o.E); return o; });
   var por = {}; res.forEach(function(c){ por[c.id] = c; });
   cbAcc.forEach(function(a){
     if(a.accion === "crear" && !por[a.id]){
@@ -3891,7 +3893,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.4";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.5";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4359,7 +4361,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.4";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.5";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);

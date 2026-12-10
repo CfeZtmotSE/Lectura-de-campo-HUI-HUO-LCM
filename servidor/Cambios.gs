@@ -240,8 +240,8 @@ function cbConstruirJson(v, ahoraMs) {
     if (!isNaN(cre) && cre < desde) continue;
     var g = function (k) { var x = f[CB_I[k]]; return x instanceof Date ? x.toISOString() : (x === undefined || x === null ? '' : x); };
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
-      D: g('D'), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
-      E: g('E'), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
+      D: cbFechaCelda(f[CB_I['D']]), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
+      E: cbFechaCelda(f[CB_I['E']]), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
       autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), cubierto: g('Cubierto'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
       pdfNom: g('PDF') ? cbPdfNombre(cbFilaACambio(f)) : '', pdfCarp: g('PDF') ? cbPdfCarpeta(g('Creado') || g('Fecha aut.')) : ''});   // v49: solo nombre y carpeta, nunca el enlace
   }
