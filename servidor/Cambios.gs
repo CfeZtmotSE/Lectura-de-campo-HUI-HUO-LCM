@@ -142,7 +142,7 @@ function cbValidarCrear(ctx, a, mod) {
   if (ctx.por[String(a.id)] !== undefined) return 'duplicado'; // se ignora en silencio (reenvío)
   if (!cbFechaOk(a.D) || !cbFechaOk(a.E)) return 'fecha inválida';
   if ([1, 2, 3].indexOf(+a.tA) < 0 || [1, 2, 3].indexOf(+a.tB) < 0) return 'turno inválido';
-  if (!(a.E > a.D) || (!a.especial && a.E > _asMasDias(a.D, 7))) return 'el día a pagar debe ser posterior y máximo 7 días después';
+  if (a.E < a.D || (a.E === a.D && +a.tB <= +a.tA) || (!a.especial && a.E > _asMasDias(a.D, 7))) return 'el turno a pagar debe ser posterior y máximo 7 días después';   // v61.1: mismo día si es turno posterior
   if (!a.rpeA || !a.rpeB || String(a.rpeA).toUpperCase() === String(a.rpeB).toUpperCase()) return 'A y B deben ser personas distintas';
   if (!a.A || !a.B) return 'faltan nombres';
   if (isNaN(Date.parse(a.creado)) || isNaN(Date.parse(a.vence))) return 'fechas de creación/vencimiento inválidas';
