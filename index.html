@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.7</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v61.8</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v61.7">
+    <input type="hidden" name="_app_version" value="v61.8">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v61.7", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v61.8", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3476,7 +3476,7 @@ setTimeout(asEnviarPendientes, 4000);
     <label>Solicitante (A)</label><select id="cbA" onchange="cbCambioA()"></select>
     <label>Día y turno que pide cambiar (D)</label><select id="cbD" onchange="cbCambioB()"></select>
     <label>Compañero que lo cubre (B)</label><select id="cbB" onchange="cbCambioB()"></select>
-    <label>Día y turno que A pagará trabajando el turno de B (E, máximo 7 días después)</label><select id="cbE" onchange="cbBoleta()"></select>
+    <label>Día y turno que A pagará trabajando el turno de B (E, máximo 14 días después)</label><select id="cbE" onchange="cbBoleta()"></select>
     <div class="cb-boleta" id="cbBoletaTxt"></div>
     <div class="as-err" id="cbErr"></div>
     <div id="cbModBanner" class="as-falta" style="display:none;margin-top:10px;"></div>
@@ -3712,9 +3712,9 @@ function cbCambioA(){
 function cbCambioB(){
   var b = _asUsuario(document.getElementById("cbB").value), se = document.getElementById("cbE"), d = document.getElementById("cbD").value;
   var ops = [];
-  if(b && d){ var D = d.split("|")[0], tD = +d.split("|")[1]; ops = cbOpciones(b, D, _sumarDias(D, 7)).filter(function(o){ return o.f > D || o.t !== tD; }); }   // v61.2: tambien otro turno del mismo dia (antes o despues)
+  if(b && d){ var D = d.split("|")[0], tD = +d.split("|")[1]; ops = cbOpciones(b, D, _sumarDias(D, 14)).filter(function(o){ return o.f > D || o.t !== tD; }); }   // v61.2: tambien otro turno del mismo dia (antes o despues)
   se.innerHTML = ops.length ? ops.map(function(o){ return '<option value="' + o.f + "|" + o.t + '">' + _cbOpTxt(o, b) + "</option>"; }).join("")
-    : '<option value="">' + (b ? "El compañero no tiene turnos en esos 7 días" : "— Primero elige al compañero —") + "</option>";
+    : '<option value="">' + (b ? "El compañero no tiene turnos en esos 14 días" : "— Primero elige al compañero —") + "</option>";
   cbBoleta();
 }
 /* arma el cambio con lo elegido */
@@ -3771,7 +3771,7 @@ function cbValidar(c){
   if(_cbIni(c.D, c.tA) - Date.now() < 24 * 3600000) return "El cambio debe crearse al menos 1 día (24 horas) antes de que inicie el turno.";
   if(c.E < c.D || (c.E === c.D && c.tB === c.tA)) return "El turno que se paga debe ser otro turno del mismo día o de un día posterior.";
   if(_cbIni(c.E, c.tB) - Date.now() < 24 * 3600000) return "El turno que se paga también debe iniciar al menos 24 horas después.";
-  if(c.E > _sumarDias(c.D, 7)) esp.push("el turno se paga más de 7 días después");
+  if(c.E > _sumarDias(c.D, 14)) esp.push("el turno se paga más de 14 días después");
   var vac = [[a, c.D], [b, c.D], [a, c.E], [b, c.E]].filter(function(x){ return asVac(x[0], x[1]); })[0];
   if(vac) return vac[0].nom + " está de vacaciones el día " + vac[1] + ".";
   if(a.rol !== "cobertura" && b.rol !== "cobertura" && (asPue(a, c.D) !== asPue(b, c.D) || asPue(a, c.E) !== asPue(b, c.E)))
@@ -3933,7 +3933,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.7";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.8";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4403,7 +4403,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.7";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v61.8";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
