@@ -405,7 +405,7 @@ function cbHtmlBoleta(c, fir) {
     '<div class="c b" style="margin-top:8px">SUBESTACION HUINALA</div></td>' +
     '<td class="lg" style="text-align:right"><img src="' + CB_LOGO_SUTERM + '" style="height:80px"></td></tr></table>' +
     '<div class="b" style="text-align:right">N&ordm; ' + cbEsc(c.folio) + '</div>' +
-    '<div style="margin-top:4px">ING. GUILLERMO RAM&Iacute;REZ DEL ANGEL<br>SUPERINTENDENTE DE ZONA III</div>' +
+    '<div style="margin-top:4px">ING. JOS&Eacute; GUADALUPE GARC&Iacute;A JR RAMOS<br>SUPERINTENDENTE DE ZONA III</div>' +
     '<div style="margin-top:4px">PRESENTE.-<span style="float:right">FECHA: ' + v(cbFechaTxt(c.creado)) + '</span></div>' +
     '<p>POR MEDIO DEL PRESENTE EL SR. ' + v(c.A) + ' R.P.E ' + v(c.rpeA) + '<br>' +
     'SOLICITA LE SEA AUTORIZADO UN CAMBIO ECONOMICO DEL TURNO No. ' + v(c.tA) + ' DIA ' + v(cbFechaTxt(c.D)) + '<br>' +
