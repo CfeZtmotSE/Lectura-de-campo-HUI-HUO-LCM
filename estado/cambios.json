@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10T20:39:12.029Z",
+ "generado": "2026-12-10T20:59:13.178Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
@@ -25,6 +25,7 @@
    "pago": "Pendiente",
    "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08",
    "modif": "",
+   "cubierto": "",
    "firmoA": true,
    "firmoB": false,
    "pdfNom": "",
@@ -54,6 +55,7 @@
    "pago": "Pendiente",
    "especial": "Juan Eduardo Hernández Aguilar no tiene turno propio pegado al del día 2026-12-10",
    "modif": "",
+   "cubierto": "",
    "firmoA": true,
    "firmoB": true,
    "pdfNom": "",
@@ -83,6 +85,7 @@
    "pago": "Pendiente",
    "especial": "Miguel Fraga Soto no tiene turno propio pegado al del día 2026-12-08",
    "modif": "",
+   "cubierto": "",
    "firmoA": true,
    "firmoB": false,
    "pdfNom": "",
@@ -91,7 +94,7 @@
   {
    "id": "Cmxi0m6s6mvc9f",
    "folio": "",
-   "estado": "Pendiente compañero",
+   "estado": "Pendiente autorización",
    "creado": "2026-12-10T20:34:13.589Z",
    "vence": "2026-12-11T20:34:13.589Z",
    "D": "2026-12-12T06:00:00.000Z",
@@ -112,8 +115,9 @@
    "pago": "Pendiente",
    "especial": "",
    "modif": "",
+   "cubierto": "",
    "firmoA": true,
-   "firmoB": false,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   }
