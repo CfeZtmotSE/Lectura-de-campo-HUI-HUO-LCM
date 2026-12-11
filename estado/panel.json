@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T13:09:16.149Z",
+ "generado": "2026-12-11T14:19:23.675Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -170,7 +170,7 @@
    "nom": "erick hernandez zuñiga",
    "pue": "Ayudante",
    "rol": "cobertura",
-   "activo": false,
+   "activo": true,
    "conPass": false,
    "fechaPass": "",
    "ultAsis": {
