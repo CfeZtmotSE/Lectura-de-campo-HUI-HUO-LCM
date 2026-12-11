@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T14:57:11.037Z",
+ "generado": "2026-12-11T15:09:11.723Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -113,7 +113,13 @@
    "rol": "cobertura",
    "salt": "76dc4bedaf7a73d9f545d10ccfc1e6aa",
    "hash": "12a79bddc6eeee57c038b361e63764b20276cec7a75031ded4a87692ae622a21",
-   "it": 20000
+   "it": 20000,
+   "pt": {
+    "p": "Ayudante",
+    "d": "2026-12-10",
+    "h": "2026-12-26",
+    "c": "9MCUU"
+   }
   }
  ],
  "equipos": [
