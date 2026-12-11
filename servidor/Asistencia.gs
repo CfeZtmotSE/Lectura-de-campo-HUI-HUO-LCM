@@ -339,6 +339,26 @@ function _admTemporal(ss, a, obj, quien) {
   _asBitacora('✔ ADMIN puesto temporal/vacaciones', a.rpe, String(v[fila - 1][1]) + ' (' + rpe + '): ' + (pue ? pue + ' del ' + d1 + ' al ' + h1 : 'sin puesto temporal') + ' · ' + (d2 ? 'vacaciones del ' + d2 + ' al ' + h2 : 'sin vacaciones') + ' · por ' + quien, true);
   return true;
 }
+/* v63: corrige nombre y/o RPE de un usuario (solo en Usuarios; el historial no se toca). obj = RPEactual|RPEnuevo|Nombre */
+function _admDatos(ss, a, obj, quien) {
+  var x = obj.split('|'), viejo = String(x[0] || '').toUpperCase().trim(), nuevo = String(x[1] || '').toUpperCase().trim(), nom = String(x[2] || '').replace(/\s+/g, ' ').trim();
+  if (x.length !== 3 || !/^[A-Z0-9]{4,8}$/.test(nuevo)) return 'RPE nuevo inválido';
+  if (nom.length < 5 || nom.length > 80 || /[<>|]/.test(nom)) return 'nombre inválido';
+  if (AS_FIJOS.some(function (f) { return f[0] === viejo; }) || cbSupervisor(viejo)) return 'es de la lista oficial o supervisor: se corrige en el código';
+  var h = ss.getSheetByName(AS_HOJA_USR), v = h.getDataRange().getValues(), fila = 0;
+  for (var i = 1; i < v.length; i++) {
+    var r = String(v[i][0]).toUpperCase();
+    if (r === viejo) fila = i + 1; else if (r === nuevo) return 'el RPE ' + nuevo + ' ya existe (' + v[i][1] + ')';
+  }
+  if (!fila) return 'no existe el RPE ' + viejo;
+  var antes = String(v[fila - 1][1]);
+  h.getRange(fila, 1, 1, 2).setValues([[nuevo, nom]]);
+  if (nuevo !== viejo) {   // quien lo tenía como "Cubre a" (columna T) sigue apuntando a él
+    for (var j = 1; j < v.length; j++) { if (String(v[j][19] || '').toUpperCase() === viejo) h.getRange(j + 1, 20).setValue(nuevo); }
+  }
+  _asBitacora('✔ ADMIN corregir datos', a.rpe, antes + ' (' + viejo + ') → ' + nom + ' (' + nuevo + ') · por ' + quien, true);
+  return true;
+}
 /* true si se aplicó; texto si se descartó */
 function _admAplicar(ss, a) {
   if (a.accion !== 'admin' && a.accion !== 'registrarEquipo') return 'acción desconocida';
@@ -348,7 +368,8 @@ function _admAplicar(ss, a) {
   if (a.accion === 'registrarEquipo') return _eqRegistrar(ss, a, quien);
   var op = String(a.op || ''), obj = String(a.obj || '').trim();
   if (op === 'quitarEquipo') return _eqQuitar(ss, a, obj.toLowerCase(), quien);
-  if (op === 'temporal') return _admTemporal(ss, a, obj, quien);   // v56: puesto temporal y vacaciones desde el panel
+  if (op === 'temporal') return _admTemporal(ss, a, obj, quien);
+  if (op === 'datos') return _admDatos(ss, a, obj, quien);   // v63   // v56: puesto temporal y vacaciones desde el panel
   if (['restablecer', 'desactivar', 'activar'].indexOf(op) < 0) return 'operación desconocida';
   var h = ss.getSheetByName(AS_HOJA_USR), v = h.getDataRange().getValues(), fila = 0;
   for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toUpperCase() === obj.toUpperCase()) { fila = i + 1; break; } }
