@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10T14:32:10.538Z",
+ "generado": "2026-12-11T13:09:13.148Z",
  "semanas": [
   {
    "lunes": "2026-12-07",
@@ -123,6 +123,45 @@
     },
     {
      "fecha": "2026-12-10",
+     "firmas": 6,
+     "faltan": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "GE8LJ",
+       "nom": "erick hernandez zuñiga",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cobertura"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-11",
      "firmas": 0,
      "faltan": [
       "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
@@ -133,12 +172,6 @@
       "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)"
      ],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-11",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-12",
