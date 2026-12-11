@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T14:19:20.778Z",
+ "generado": "2026-12-11T14:49:12.473Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -110,7 +110,10 @@
    "rpe": "GE8LJ",
    "nom": "erick hernandez zuñiga",
    "pue": "Ayudante",
-   "rol": "cobertura"
+   "rol": "cobertura",
+   "salt": "76dc4bedaf7a73d9f545d10ccfc1e6aa",
+   "hash": "12a79bddc6eeee57c038b361e63764b20276cec7a75031ded4a87692ae622a21",
+   "it": 20000
   }
  ],
  "equipos": [
