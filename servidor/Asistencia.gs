@@ -469,7 +469,17 @@ function _asEntradasDia(fecha, datos) {
   });
 }
 /* Análisis de un día: qué firmas hay, doble turno y faltantes */
-function _asAnalizar(fecha, ent) {
+/* v62: omisiones de registro digital marcadas por los supervisores: "fecha|RPE" = "OMISION <turno> <puesto>" */
+function _asOmisiones(fecha, coment) {
+  var out = [];
+  Object.keys(coment || {}).forEach(function (k) {
+    var m = k.split('|'), v = /^OMISION ([123]) (Operador|Ayudante)$/.exec(String(coment[k] || ''));
+    if (m.length === 2 && m[0] === fecha && v) out.push({t: +v[1], pue: v[2], rpe: m[1]});
+  });
+  return out;
+}
+function _asAnalizar(fecha, ent, om) {
+  ent = ent.concat((om || []).map(function (o) { return {t: o.t, pue: o.pue, rpe: o.rpe, omision: true}; }));   // v62: la omisión cuenta como presente
   var dobla = !ent.some(function (e) { return e.t === 1; });
   var faltan = [], firmas = 0;
   [2, 3, 1].forEach(function (t) {
@@ -517,7 +527,7 @@ function _asArmarSemana(lunes, ext) {
   var dias = [], resumen = [], folios = {};
   try { folios = cbMapaFolios(); } catch (e) { Logger.log('cbMapaFolios: ' + e); }   // Cambios.gs (Fase 2C)
   for (var i = 0; i < 7; i++) {
-    var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent);
+    var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent, _asOmisiones(f, ext && ext.coment));
     dias.push(_asHtmlDia(f, ent, a, folios, ext));
     resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
   }
@@ -552,8 +562,14 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre'};
   dia = dia.replace(/[A-Z][a-z]+/g, function (w) { return nombresDia[w] || w; });
   var usados = {}, filas = '';
-  function marca(rpe) { var m = String((ext.coment || {})[fecha + '|' + String(rpe || '').toUpperCase()] || ''); return m.indexOf('FALTA') >= 0 ? 'FALTA' : (m ? 'RETARDO' : ''); }   // v58
+  function marcaTxt(rpe) { return String((ext.coment || {})[fecha + '|' + String(rpe || '').toUpperCase()] || ''); }
+  function marca(rpe) { var m = marcaTxt(rpe); return m.indexOf('OMISION') === 0 ? 'OMISION' : m.indexOf('FALTA') >= 0 ? 'FALTA' : (m ? 'RETARDO' : ''); }   // v58 / v62
+  function celdaOmision(rpe) {   // v62: vino a trabajar pero no registró en la plataforma
+    var tt = AS_TURNOS[+marcaTxt(rpe).split(' ')[1]] || ['', '', ''];
+    return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center;color:#c00;font-weight:bold;font-size:7.5pt">OMISIÓN DE REGISTRO DIGITAL</td><td style="text-align:center">' + tt[2] + '</td><td></td>';
+  }
   function celda(e, t, rpeF) {
+    if (!e && marca(rpeF) === 'OMISION') return celdaOmision(rpeF);
     if (!e) return marca(rpeF) === 'FALTA' ? '<td></td><td style="text-align:center;color:#c00;font-weight:bold">FALTA</td><td></td><td></td>' : '<td></td><td></td><td></td><td></td>';
     if (marca(e.rpe) === 'FALTA') return '<td></td><td style="text-align:center;color:#c00;font-weight:bold">FALTA</td><td></td><td></td>';
     var tt = AS_TURNOS[t];
@@ -589,7 +605,9 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   if (extra.length) obs.push('Otros registros: ' + extra.join('; ') + '.');
   var marcasDia = Object.keys(ext.coment || {}).filter(function (k) { return k.indexOf(fecha + '|') === 0; }).map(function (k) {   // v58
     var r = k.split('|')[1], fx = AS_FIJOS.filter(function (x) { return x[0] === r; })[0];
-    return (String(ext.coment[k]).indexOf('FALTA') >= 0 ? 'Falta' : 'Retardo') + ': ' + (fx ? fx[1] : r);
+    var vv = String(ext.coment[k]);
+    if (vv.indexOf('OMISION') === 0) return 'Omisión de registro digital (' + ((AS_TURNOS[+vv.split(' ')[1]] || ['?'])[0]) + '): ' + (fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), r));   // v62
+    return (vv.indexOf('FALTA') >= 0 ? 'Falta' : 'Retardo') + ': ' + (fx ? fx[1] : r);
   });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
@@ -678,7 +696,7 @@ function _lisFirmar(h, a, usr) {
   Object.keys(a.coment || {}).forEach(function (d) {
     var t = String((a.coment || {})[d] || '').trim().slice(0, 300);
     var m = d.split('|');   // v58: "fecha|RPE" = FALTA / RETARDO
-    if (m.length === 2) { if (validas[m[0]] && /^[A-Z0-9]{4,8}$/.test(m[1]) && (t === 'FALTA' || t === 'RETARDO')) com[d] = t; return; }
+    if (m.length === 2) { if (validas[m[0]] && /^[A-Z0-9]{4,8}$/.test(m[1]) && (t === 'FALTA' || t === 'RETARDO' || /^OMISION [123] (Operador|Ayudante)$/.test(t))) com[d] = t; return; }   // v62: omisión digital
     if (validas[d] && t) com[d] = t;
   });
   var row = [a.lunes, rol, sup[1], String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), ''];
@@ -727,10 +745,11 @@ function _lisConstruirJson(ss, ahoraMs) {
   for (var k = 0; k < 12; k++) {
     var lunes = _asMasDias(lunesEsta, -7 * k), dias = [], rows = {};
     for (var j = 1; j < L.length; j++) { if (String(L[j][0]) === lunes) rows[String(L[j][1])] = L[j]; }
+    var comW = _lisMezclar(rows.REVISO ? _lisJson(rows.REVISO[6]) : {}, rows.VOBO ? _lisJson(rows.VOBO[6]) : {});   // v62
     for (var d = 0; d < 7; d++) {
       var f = _asMasDias(lunes, d);
       if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
-      var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD);
+      var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD, _asOmisiones(f, comW));
       dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan,   // v59: quién ya registró (sin firmas ni horas) para verlo en cualquier equipo
         reg: entD.map(function (e) { return {t: e.t, pue: e.pue, rpe: String(e.rpe), nom: String(e.nom), cubre: String(e.cubre || ''), tipo: String(e.tipo || '')}; })});
     }
