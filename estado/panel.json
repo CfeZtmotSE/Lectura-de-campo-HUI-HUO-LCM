@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10T23:09:18.087Z",
+ "generado": "2026-12-11T13:09:16.149Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -70,7 +70,7 @@
    "conPass": true,
    "fechaPass": "2026-12-04",
    "ultAsis": {
-    "fecha": "2026-12-09",
+    "fecha": "2026-12-10",
     "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
@@ -86,8 +86,8 @@
    "conPass": true,
    "fechaPass": "2026-12-04",
    "ultAsis": {
-    "fecha": "2026-12-09",
-    "turno": "Matutino",
+    "fecha": "2026-12-10",
+    "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
@@ -118,8 +118,8 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-08",
-    "turno": "Matutino",
+    "fecha": "2026-12-10",
+    "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 1,
@@ -160,6 +160,22 @@
    "ultAsis": {
     "fecha": "2026-12-09",
     "turno": "Vespertino",
+    "equipo": "Computadora de operadores (archivo local)"
+   },
+   "cambiosMes": 0,
+   "rechazos": 0
+  },
+  {
+   "rpe": "GE8LJ",
+   "nom": "erick hernandez zuñiga",
+   "pue": "Ayudante",
+   "rol": "cobertura",
+   "activo": false,
+   "conPass": false,
+   "fechaPass": "",
+   "ultAsis": {
+    "fecha": "2026-12-10",
+    "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
    "cambiosMes": 0,
