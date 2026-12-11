@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T14:19:23.675Z",
+ "generado": "2026-12-11T14:49:15.222Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -171,8 +171,8 @@
    "pue": "Ayudante",
    "rol": "cobertura",
    "activo": true,
-   "conPass": false,
-   "fechaPass": "",
+   "conPass": true,
+   "fechaPass": "2026-12-11",
    "ultAsis": {
     "fecha": "2026-12-10",
     "turno": "Matutino",
