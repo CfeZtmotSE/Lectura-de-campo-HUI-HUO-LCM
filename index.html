@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v64</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v65</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -523,7 +523,7 @@
   </div>
 </header>
 
-<nav class="tabs">
+<nav class="tabs" id="menuPrincipal">
   <button id="tbLect" class="on" onclick="asPestana('lect')">📋 Lecturas</button>
   <button id="tbAsis" onclick="asPestana('asis')">🕘 Asistencia</button>
   <button id="tbCamb" onclick="asPestana('camb')">🔁 Cambios</button>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v64">
+    <input type="hidden" name="_app_version" value="v65">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2834,7 +2834,8 @@ async function generarPDF(datos){
 
 <!-- ===================== ASISTENCIA (v41) ===================== -->
 <style>
-  .tabs{display:flex; gap:4px; background:var(--panel2); border-bottom:2px solid var(--accent); padding:6px 8px 0; overflow-x:auto;}
+  .tabs{display:flex; gap:4px; background:var(--panel2); border-bottom:2px solid var(--accent); padding:6px 8px 0; overflow-x:auto;
+        position:sticky; top:0; z-index:49;}   /* v65: el menú siempre visible al desplazarse */
   .tabs button{background:transparent; color:var(--muted); border:none; padding:10px 14px; font-weight:700; font-size:.9rem; cursor:pointer; border-radius:6px 6px 0 0; white-space:nowrap;}
   .tabs button.on{background:var(--accent); color:#fff;}
   .tabs button:disabled{opacity:.45; cursor:default;}
@@ -3095,6 +3096,12 @@ function _asPorNombre(nom){ var n = _norm(nom); for(var i = 0; i < asUsuarios.le
 function asPassOk(u, pass){ return !!(u && u.hash && pass && _pbkdf2Hex(pass, u.salt, u.it || 20000) === u.hash); }
 
 /* ---------- pestañas ---------- */
+/* v65: el menú queda pegado justo debajo del encabezado (en pantallas chicas el encabezado no se pega y el menú va hasta arriba) */
+function _menuAjustar(){
+  var h = document.querySelector("header"), m = document.getElementById("menuPrincipal"); if(!h || !m) return;
+  m.style.top = (window.getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0) + "px";
+}
+window.addEventListener("resize", _menuAjustar); window.addEventListener("load", _menuAjustar); setTimeout(_menuAjustar, 1500);
 function asPestana(cual){
   document.body.classList.toggle("tab-asis", cual === "asis");
   document.body.classList.toggle("tab-camb", cual === "camb");
@@ -3426,7 +3433,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v64", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v65", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3937,7 +3944,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v64";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v65";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4415,7 +4422,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v64";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v65";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
