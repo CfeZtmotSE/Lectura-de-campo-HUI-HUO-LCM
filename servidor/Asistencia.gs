@@ -499,20 +499,23 @@ function _asOmisiones(fecha, coment) {
   });
   return out;
 }
-function _asAnalizar(fecha, ent, om) {
+/* v66: el turno 1 del día X es la noche que TERMINA el día X (23:00 del día anterior a 07:00). entAnt = registros del día anterior:
+   si nadie registró el nocturno, lo dobla la pareja de la tarde del día anterior. */
+function _asAnalizar(fecha, ent, om, entAnt) {
+  entAnt = entAnt || [];
   ent = ent.concat((om || []).map(function (o) { return {t: o.t, pue: o.pue, rpe: o.rpe, omision: true}; }));   // v62: la omisión cuenta como presente
   var dobla = !ent.some(function (e) { return e.t === 1; });
   var faltan = [], firmas = 0;
-  [2, 3, 1].forEach(function (t) {
+  [1, 2, 3].forEach(function (t) {
     var esp = _asEsperados(fecha, t);
     ['Operador', 'Ayudante'].forEach(function (p) {
       var hay = ent.filter(function (e) { return e.t === t && e.pue === p; }).length;
-      if (!hay && t === 1 && dobla) hay = ent.filter(function (e) { return e.t === 3 && e.pue === p; }).length;
+      if (!hay && t === 1 && dobla) hay = entAnt.filter(function (e) { return e.t === 3 && e.pue === p; }).length;
       if (hay) firmas++;
       else faltan.push(AS_TURNOS[t][0] + ' — ' + p + (esp ? ' (le tocaba a ' + (p === 'Operador' ? esp.op : esp.ay) + ')' : ''));
     });
   });
-  return {dobla: dobla, faltan: faltan, firmas: firmas};
+  return {dobla: dobla, faltan: faltan, firmas: firmas, entAnt: entAnt};
 }
 
 /* ================= DIARIO 9:00 ================= */
@@ -527,11 +530,11 @@ function revisarAsistenciaDiaria() {
       'No llegó la lista de asistencia del ' + ayer + '.\n\nPuede ser que la PC de operadores no tenga internet o que nadie haya registrado su entrada. La lista se envía sola en cuanto la PC se conecte.');
     return;
   }
-  var a = _asAnalizar(ayer, ent);
+  var a = _asAnalizar(ayer, ent, [], _asEntradasDia(_asMasDias(ayer, -1), datos));
   if (a.faltan.length) {
     MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI ' + ayer + ': faltan ' + a.faltan.length + ' firma(s)',
       'Lista de asistencia del ' + ayer + ': ' + a.firmas + ' de 6 firmas.\n\nFaltan:\n- ' + a.faltan.join('\n- ') +
-      (a.dobla ? '\n\nNadie registró el turno nocturno: se tomó como DOBLE TURNO de la pareja de la tarde.' : ''));
+      (a.dobla ? '\n\nNadie registró el turno nocturno: se tomó como DOBLE TURNO de la pareja de la tarde del día anterior.' : ''));
   }
 }
 
@@ -548,7 +551,7 @@ function _asArmarSemana(lunes, ext) {
   var dias = [], resumen = [], folios = {};
   try { folios = cbMapaFolios(); } catch (e) { Logger.log('cbMapaFolios: ' + e); }   // Cambios.gs (Fase 2C)
   for (var i = 0; i < 7; i++) {
-    var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent, _asOmisiones(f, ext && ext.coment));
+    var f = _asMasDias(lunes, i), ent = _asEntradasDia(f, datos), a = _asAnalizar(f, ent, _asOmisiones(f, ext && ext.coment), _asEntradasDia(_asMasDias(f, -1), datos));
     dias.push(_asHtmlDia(f, ent, a, folios, ext));
     resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
   }
@@ -614,7 +617,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
       // nocturno sin registro: la pareja de la tarde dobla turno
       var esp1 = _asEsperados(fecha, 1);
       if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
-        var v = ent.filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];
+        var v = (a.entAnt || []).filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];   // v66: tarde del día anterior
         if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td><td style="text-align:center">07:00</td><td></td>'; }   // dobla turno: su firma también aquí
       }
     }
@@ -770,7 +773,7 @@ function _lisConstruirJson(ss, ahoraMs) {
     for (var d = 0; d < 7; d++) {
       var f = _asMasDias(lunes, d);
       if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
-      var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD, _asOmisiones(f, comW));
+      var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD, _asOmisiones(f, comW), _asEntradasDia(_asMasDias(f, -1), datos));
       dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan,   // v59: quién ya registró (sin firmas ni horas) para verlo en cualquier equipo
         reg: entD.map(function (e) { return {t: e.t, pue: e.pue, rpe: String(e.rpe), nom: String(e.nom), cubre: String(e.cubre || ''), tipo: String(e.tipo || '')}; })});
     }
