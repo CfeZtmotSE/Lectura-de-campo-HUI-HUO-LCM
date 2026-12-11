@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v67</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v68</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v67">
+    <input type="hidden" name="_app_version" value="v68">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3238,6 +3238,10 @@ function asPintar(){
       var quien = e ? (p === "Operador" ? e.op : e.ay) : "";
       var r = ent.filter(function(x){ return x.t === t && x.pue === p; });
       var c = quien ? "<span class='as-nota'>Rol: " + quien + "</span><br>" : "";
+      asCambiosTurno(fecha, t, p).forEach(function(k){   // v68: cambios económicos que mueven quién viene a este turno
+        c += "<span class='" + (k.ok ? "as-info" : "as-nota") + "'>🔁 Cambio: viene " + k.viene + " por " + k.por +
+             (k.ok ? (k.folio ? " (folio " + k.folio + ")" : " (autorizado)") : " (en trámite: " + k.est + ")") + "</span><br>";
+      });
       if(r.length){
         r.forEach(function(x){
           c += "<span class='as-ok'>✔ " + x.nom + "</span> · entrada " + AS_TURNOS[t].ini + asSalidaTxt(fecha, t) +   /* v58: hora oficial del turno, no la del registro */
@@ -3437,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v67", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v68", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3571,6 +3575,21 @@ function cbOpciones(u, desde, hasta){
   return ops;
 }
 
+/* v68: cambios que afectan el turno (fecha,t,puesto): A deja su turno D (lo cubre B) y B deja su turno E (lo cubre A) */
+function asCambiosTurno(fecha, t, pue){
+  if(typeof cbTodos !== "function") return [];
+  var out = [];
+  try{
+    cbTodos().forEach(function(c){
+      var e = cbEstadoVista(c); if(e === "Rechazado" || e === "Vencido" || e === "Cancelado") return;
+      var a = _asUsuario(c.rpeA), b = _asUsuario(c.rpeB), ok = e === "Autorizado";
+      if(c.D === fecha && +c.tA === t && _cbPue(a || b, fecha) === pue) out.push({viene: c.B, por: c.A, ok: ok, est: e, folio: c.folio});
+      if(c.E === fecha && +c.tB === t && _cbPue(b || a, fecha) === pue) out.push({viene: c.A, por: c.B, ok: ok, est: e, folio: c.folio});
+    });
+  }catch(er){}
+  return out;
+}
+
 /* ---------- datos mezclados ---------- */
 function cbEstadoVista(c){
   if((c.estado === "Pendiente compañero" || c.estado === "Pendiente firmas") && c.vence && Date.now() > Date.parse(c.vence)) return "Vencido";
@@ -3701,7 +3720,7 @@ function cbCargar(){
     .then(function(j){ cbPub = {generado: j.generado || "", cambios: j.cambios || []}; CARGAS.cb = Date.now(); cbLimpiarAcc(); _cbGuardar(); cbRefrescar(); })
     .catch(function(){ cbRefrescar(); });
 }
-function cbRefrescar(){ if(document.body.classList.contains("tab-camb")) cbPintarLista(); if(document.body.classList.contains("tab-sup") && typeof supPintar === "function") supPintar(); }
+function cbRefrescar(){ if(document.body.classList.contains("tab-asis")) asPintar(); if(document.body.classList.contains("tab-camb")) cbPintarLista(); if(document.body.classList.contains("tab-sup") && typeof supPintar === "function") supPintar(); }
 function cbAbrirPestana(){ cbLlenarA(); cbPintarLista(); cbEnviarPendientes(); }
 
 /* ---------- formulario ---------- */
@@ -3951,7 +3970,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v67";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v68";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4429,7 +4448,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v67";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v68";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
