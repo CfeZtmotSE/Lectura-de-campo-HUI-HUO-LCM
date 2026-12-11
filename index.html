@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v63</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v64</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v63">
+    <input type="hidden" name="_app_version" value="v64">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3426,7 +3426,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v63", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v64", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3937,7 +3937,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v63";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v64";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4111,6 +4111,9 @@ setTimeout(cbEnviarPendientes, 5000);
       <label>Cubre el puesto de</label>
       <select id="supTmpPue"><option value="Operador">Operador</option><option value="Ayudante">Ayudante</option></select>
       <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Desde</label><input type="date" id="supTmpD"></div><div style="flex:1;"><label>Hasta</label><input type="date" id="supTmpH"></div></div>
+      <label>¿A quién cubre? (opcional)</label>
+      <select id="supTmpEn"></select>
+      <p class="as-nota">Si eliges a alguien, en esas fechas trabaja su rol y aparece en Incidencias como su cobertura.</p>
     </div>
     <p class="as-nota">Para quitarlo, borra las fechas y confirma.</p>
   </div>
@@ -4412,7 +4415,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v63";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v64";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4675,6 +4678,10 @@ function supAdmAbrir(op, obj){
     cs.innerHTML = '<option value="">— Nadie / lo veo después —</option>' + asUsuarios.filter(function(y){ return y.rpe !== x.rpe && y.rol !== "supervisor"; })
       .map(function(y){ return '<option value="' + _panEsc(y.rpe) + '">' + _panEsc(y.nom) + " (" + _panEsc(y.pue) + ")</option>"; }).join("");
     var cu = asUsuarios.filter(function(y){ return y.pt && y.pt.c === x.rpe; })[0]; cs.value = cu ? cu.rpe : "";   // v61: quien lo cubre hoy
+    var en = document.getElementById("supTmpEn");   // v64: a quién cubre (modo "Cubre otro puesto")
+    en.innerHTML = '<option value="">— Nadie en particular —</option>' + asUsuarios.filter(function(y){ return y.rpe !== x.rpe && y.rol !== "supervisor"; })
+      .map(function(y){ return '<option value="' + _panEsc(y.rpe) + '">' + _panEsc(y.nom) + " (" + _panEsc(y.pue) + ")</option>"; }).join("");
+    en.value = x.pt && x.pt.c ? x.pt.c : "";
     supTmpModo(x.pt && !x.vac ? "cub" : "vac"); supTmpRegreso();
   }
   supAdm = {op: op, obj: obj}; supModo = "admin";
@@ -4709,7 +4716,8 @@ function supConfirmarAdmin(pw, err){
       if(ptD && ptD > ptH) { err.textContent = "La fecha final debe ser igual o posterior a la inicial."; return; }
       if(!ptD) ptP = "";
     }
-    obj = [a.obj, ptP, ptD, ptH, vD, vH, (ptD && x.pt && x.pt.c) ? x.pt.c : ""].join("|");   // v60: conserva "cubre a"
+    var ptC = supTmpM === "cub" ? document.getElementById("supTmpEn").value : (x.pt && x.pt.c ? x.pt.c : "");   // v64: se elige en "Cubre otro puesto"
+    obj = [a.obj, ptP, ptD, ptH, vD, vH, ptD ? ptC : ""].join("|");   // v60: conserva "cubre a"
   }
   if(a.op === "datos"){   // v63
     var dn = document.getElementById("supDatNom").value.replace(/\s+/g, " ").trim(), dr = document.getElementById("supDatRpe").value.toUpperCase().trim();

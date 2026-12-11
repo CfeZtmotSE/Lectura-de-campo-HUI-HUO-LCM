@@ -208,6 +208,14 @@ function cbRevisarVencidos() {
 }
 
 /* ================= ALTA AUTOMÁTICA DE COBERTURAS (la llama _asGuardarDia) ================= */
+/* v64: "erick hernandez zuñiga" → "Erick Hernandez Zuñiga" (los acentos que falten se corrigen con ✏️ en Usuarios) */
+function cbNombrePropio(n) {
+  var men = {de: 1, del: 1, la: 1, las: 1, los: 1, y: 1};
+  return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase().split(' ').map(function (w, i) {
+    if (i > 0 && men[w]) return w;
+    return w.split('.').map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join('.');
+  }).join(' ');
+}
 function cbAltaCoberturas(entradas) {
   var u = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_USR), v = u.getDataRange().getValues();
   var nuevos = [];
@@ -215,11 +223,11 @@ function cbAltaCoberturas(entradas) {
     var rpe = String(e.rpe || '').toUpperCase().trim();
     if (e.tipo !== 'Cobertura' || !rpe) return;
     for (var i = 1; i < v.length; i++) { if (String(v[i][0]).toUpperCase() === rpe) return; }
-    var fila = [rpe, e.nom || '', e.pue || '', '', 'cobertura', false, false, '', '', '', '', new Date(), 'Pendiente de alta (cobertura)'];
+    var fila = [rpe, cbNombrePropio(e.nom), e.pue || '', '', 'cobertura', false, false, '', '', '', '', new Date(), 'Pendiente de alta (cobertura)'];
     u.appendRow(fila);
     var n = u.getLastRow();
     u.getRange(n, 6, 1, 2).insertCheckboxes();
-    v.push(fila); nuevos.push(rpe + ' — ' + (e.nom || '') + ' (' + (e.pue || '') + ')');
+    v.push(fila); nuevos.push(rpe + ' — ' + fila[1] + ' (' + (e.pue || '') + ')');
   });
   if (nuevos.length) {
     MailApp.sendEmail(AS_CORREO, 'ASISTENCIA HUI: cobertura nueva pendiente de alta',
