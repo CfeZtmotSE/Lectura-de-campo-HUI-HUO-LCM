@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v69</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v70</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v69">
+    <input type="hidden" name="_app_version" value="v70">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v69", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v70", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3692,7 +3692,9 @@ function cbFirmasTrab(c){
 function cbFirmasTot(c){ return cbFirmasTrab(c) + (c.autorizo ? 1 : 0) + (c.autorizo2 ? 1 : 0); }
 function cbActivos(){ return cbTodos().filter(function(c){ var e = cbEstadoVista(c); return c.id !== cbModOrig && e !== "Rechazado" && e !== "Vencido" && e !== "Cancelado"; }); }
 /* se descartan las acciones que el servidor ya publicó */
+var CB_BORRADOS = ["Cmxcu8bqxjmf6x", "Cmxcubowco8709", "Cmxd978m7koc2b"];   // v70: cambios de prueba quitados del sistema (hoja «Cambios borrados (prueba)»)
 function cbLimpiarAcc(){
+  cbAcc = cbAcc.filter(function(a){ return CB_BORRADOS.indexOf(a.id) < 0; });
   var por = {}; cbPub.cambios.forEach(function(c){ por[c.id] = c; });
   var lim = Date.now() - 14 * 86400000;
   cbAcc = cbAcc.filter(function(a){
@@ -3970,7 +3972,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v69";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v70";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4081,6 +4083,12 @@ setTimeout(cbEnviarPendientes, 5000);
     </details>
     <details class="sup-sec"><summary>🔁 Cambios vigentes <span id="supCntVig" class="sup-cnt"></span></summary>
     <div class="as-nota">Para cancelar un cambio capturado por error, o ver dónde quedó el PDF firmado (OneDrive CFE: OPERADORES HUI).</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;" id="supVigFil">
+      <button class="as-btn" data-v="vig" onclick="supVigVer='vig';supVigentesPintar()">Vigentes</button>
+      <button class="as-btn sec" data-v="ant" onclick="supVigVer='ant';supVigentesPintar()">Anteriores</button>
+      <button class="as-btn sec" data-v="baja" onclick="supVigVer='baja';supVigentesPintar()">Cancelados / vencidos / rechazados</button>
+      <button class="as-btn sec" data-v="todo" onclick="supVigVer='todo';supVigentesPintar()">Todos</button>
+    </div>
     <div id="supVigentes"></div>
     </details>
     <details class="sup-sec"><summary>📋 Listas de asistencia</summary>
@@ -4287,18 +4295,35 @@ function supPintar(){
 }
 /* v49: cambios vigentes (no rechazados/vencidos/cancelados) con botones Cancelar y PDF */
 var supCancelId = "";
+/* v70: filtro (vigentes / anteriores / bajas / todos) y agrupado por semana del turno pedido */
+var supVigVer = "vig";
 function supVigentesPintar(){
   var el = document.getElementById("supVigentes"); if(!el) return;
-  var lis = cbTodos().filter(function(c){ var e = cbEstadoVista(c); return e !== "Rechazado" && e !== "Vencido" && e !== "Cancelado"; })
-    .sort(function(x, y){ return (y.creado || "") < (x.creado || "") ? -1 : 1; });
-  document.getElementById("supCntVig").textContent = lis.length ? String(lis.length) : "";
-  el.innerHTML = lis.length ? lis.map(function(c){
-    var e = cbEstadoVista(c);
-    return '<div class="cb-item"><b>' + e + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.folio ? " · Folio " + c.folio : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
-      "<br>" + c.A + " ↔ " + c.B + ": turno " + c.tA + " del " + _cbDiaTxt(c.D) + " / turno " + c.tB + " del " + _cbDiaTxt(c.E) +
-      '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="supCancelarAbrir(\'' + c.id + '\')">🗑 Cancelar cambio</button>' +
+  var hoy = _f(new Date()), baja = function(e){ return e === "Rechazado" || e === "Vencido" || e === "Cancelado"; };
+  var fin = function(c){ var d = String(c.D).slice(0, 10), e = String(c.E).slice(0, 10); return d > e ? d : e; };
+  var todos = cbTodos(), vig = todos.filter(function(c){ return !baja(cbEstadoVista(c)) && fin(c) >= hoy; });
+  var lis = todos.filter(function(c){ var e = cbEstadoVista(c);
+    return supVigVer === "vig" ? !baja(e) && fin(c) >= hoy : supVigVer === "ant" ? !baja(e) && fin(c) < hoy : supVigVer === "baja" ? baja(e) : true; });
+  var asc = supVigVer === "vig";
+  lis.sort(function(x, y){ var a = String(x.D).slice(0, 10) + x.tA, b = String(y.D).slice(0, 10) + y.tA; return asc ? (a < b ? -1 : 1) : (a < b ? 1 : -1); });
+  document.getElementById("supCntVig").textContent = vig.length ? String(vig.length) : "";
+  [].forEach.call(document.querySelectorAll("#supVigFil button"), function(b){ b.className = "as-btn" + (b.getAttribute("data-v") === supVigVer ? "" : " sec"); });
+  var h = "", semAnt = "";
+  lis.forEach(function(c){
+    var e = cbEstadoVista(c), D = String(c.D).slice(0, 10), w = _cbSemana(D);
+    if(w !== semAnt){
+      var n = lis.filter(function(k){ return _cbSemana(String(k.D).slice(0, 10)) === w; }).length;
+      h += "<h4 style='margin:14px 0 4px;padding:4px 8px;border-left:4px solid #00843D;background:rgba(127,127,127,.12);'>📅 Semana del " + _cbDiaTxt(w) + " al " + _cbDiaTxt(_sumarDias(w, 6)) +
+        (w === _cbSemana(hoy) ? " (actual)" : "") + " · " + n + " cambio" + (n === 1 ? "" : "s") + "</h4>";
+      semAnt = w;
+    }
+    h += '<div class="cb-item"><b>' + e + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.folio ? " · Folio " + c.folio : "") + (c.especial ? ' · <span class="as-falta">Especial</span>' : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
+      "<br>" + c.A + " ↔ " + c.B + ": turno " + c.tA + " del " + _cbDiaTxt(D) + " / turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) +
+      (e === "Autorizado" && fin(c) < hoy ? '<br><span class="as-nota">Cobertura: ' + (c.cubierto || "Pendiente") + " · Pago: " + (c.pago || "Pendiente") + "</span>" : "") +
+      (!baja(e) && fin(c) >= hoy ? '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="supCancelarAbrir(\'' + c.id + '\')">🗑 Cancelar cambio</button>' : "") +
       (c.pdfNom ? ' <button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="supPdfVer(\'' + c.id + '\')">📄 PDF</button>' : "") + "</div>";
-  }).join("") : '<p class="as-nota">No hay cambios vigentes.</p>';
+  });
+  el.innerHTML = h || '<p class="as-nota">' + (supVigVer === "vig" ? "No hay cambios vigentes." : "No hay cambios con ese filtro.") + "</p>";
 }
 function supPdfVer(id){
   var c = cbTodos().filter(function(x){ return x.id === id; })[0]; if(!c || !c.pdfNom) return;
@@ -4448,7 +4473,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v69";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v70";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4629,7 +4654,7 @@ function supIncPintar(){
     var cnt = {};   // v62: conteo por persona
     fl.forEach(function(x){ var c = cnt[x.rpe] = cnt[x.rpe] || {"Falta": 0, "Retardo": 0, "Omisión digital": 0}; c[x.t]++; });
     var resumen = Object.keys(cnt).sort(function(a, b){ return nom(a) < nom(b) ? -1 : 1; }).map(function(r){ var c = cnt[r];
-      return "<tr><td>" + _panEsc(nom(r)) + "</td><td style='text-align:center'>" + c["Omisión digital"] + "</td><td style='text-align:center'>" + c["Falta"] + "</td><td style='text-align:center'>" + c["Retardo"] + "</td></tr>"; }).join("");
+      return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(nom(r)) + "</a></td><td style='text-align:center'>" + c["Omisión digital"] + "</td><td style='text-align:center'>" + c["Falta"] + "</td><td style='text-align:center'>" + c["Retardo"] + "</td></tr>"; }).join("");
     h += "<h4 style='margin:12px 0 4px;'>❌ Faltas, retardos y omisiones digitales</h4>" + (fl.length ?
       "<table style='width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:8px;' border='1' cellpadding='4'><tr><th style='text-align:left'>Persona</th><th>📵 Omisiones</th><th>❌ Faltas</th><th>⏰ Retardos</th></tr>" + resumen + "</table>" +
       fl.map(function(x){
@@ -4650,6 +4675,12 @@ function supIncPintar(){
 }
 /* v69: tablero de cambios (solo supervisores): tarjetas de la semana, por persona y pendientes de pago */
 var supCamSem = "";
+/* v70: al tocar un nombre en la tabla se filtra todo lo de esa persona (otro toque en el mismo nombre quita el filtro) */
+function supIncPersona(rpe){
+  var sp = document.getElementById("supIncPer"); if(!sp) return;
+  sp.value = sp.value === String(rpe).toUpperCase() ? "" : String(rpe).toUpperCase();
+  supIncPintar(); var el = document.getElementById("supInc"); if(el) el.scrollIntoView({behavior: "smooth", block: "start"});
+}
 function _supCamTablero(ok, nom){
   var hoy = _f(new Date()), semHoy = _cbSemana(hoy), sem = supCamSem || semHoy;
   var todos = cbTodos().filter(function(c){ var e = cbEstadoVista(c); return e !== "Rechazado" && e !== "Vencido" && e !== "Cancelado" && (ok(c.rpeA) || ok(c.rpeB)); });
@@ -4680,7 +4711,7 @@ function _supCamTablero(ok, nom){
   autT.forEach(function(c){ var a = per(c.rpeA, c.A), b = per(c.rpeB, c.B); if(c.pago === "Pagado"){ b.pag++; } else { a.debe++; b.leDeben++; } });
   var filas = Object.keys(P).filter(function(r){ return ok(r); }).sort(function(x, y){ return P[x].nom < P[y].nom ? -1 : 1; }).map(function(r){ var x = P[r];
     var td = function(v, col){ return "<td style='text-align:center;" + (v && col ? "color:" + col + ";font-weight:700;" : "") + "'>" + (v || "·") + "</td>"; };
-    return "<tr><td>" + _panEsc(x.nom) + "</td>" + td(x.ped) + td(x.cub) + td(x.esp, "#d97706") + td(x.debe, "#b91c1c") + td(x.leDeben, "#b91c1c") + td(x.pag, "#00843D") + "</tr>"; }).join("");
+    return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(x.nom) + "</a></td>" + td(x.ped) + td(x.cub) + td(x.esp, "#d97706") + td(x.debe, "#b91c1c") + td(x.leDeben, "#b91c1c") + td(x.pag, "#00843D") + "</tr>"; }).join("");
   h += filas ? "<table style='width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:6px;' border='1' cellpadding='4'>" +
       "<tr style='background:rgba(127,127,127,.18);'><th style='text-align:left'>Persona</th><th>Pidió<br><small>(semana)</small></th><th>Cubrió<br><small>(semana)</small></th><th>Especiales<br><small>(semana)</small></th><th>Debe pagar<br><small>(total)</small></th><th>Le deben<br><small>(total)</small></th><th>Ya le pagaron<br><small>(total)</small></th></tr>" + filas + "</table>" +
       '<p class="as-nota">«Semana» = cambios cuyo turno pedido cae en la semana elegida (sin rechazados, vencidos ni cancelados). «Total» = cambios autorizados de cualquier fecha.</p>'
