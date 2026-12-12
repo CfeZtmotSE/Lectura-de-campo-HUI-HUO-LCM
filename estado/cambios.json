@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T21:19:15.660Z",
+ "generado": "2026-12-12T13:09:13.903Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
@@ -235,7 +235,7 @@
    "pago": "Pendiente",
    "especial": "",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "No cubierto",
    "firmoA": true,
    "firmoB": true,
    "pdfNom": "",
