@@ -26,7 +26,8 @@ var CB_COLS = ['Folio', 'Estado', 'Creado', 'D', 'tA', 'nA', 'A', 'rpeA', 'E', '
                'Pago', 'PDF', 'Id', 'Vence', 'Especial',
                'Autorizó 2', 'Firma autoriza 2', 'Fecha aut. 2',   // v46 (3B): segunda firma de supervisor
                'Modifica',   // v61: texto de la modificación (quién, cuándo y por qué)
-               'Cubierto'];   // v61.3: Cubierto / No cubierto / Sin lista (B entró a cubrir el turno del día D)
+               'Cubierto',   // v61.3: Cubierto / No cubierto / Sin lista (B entró a cubrir el turno del día D)
+               'Nota pago'];   // v72: quién marcó el pago a mano, cuándo y nota   // v61.3: Cubierto / No cubierto / Sin lista (B entró a cubrir el turno del día D)
 var CB_I = {};
 CB_COLS.forEach(function (c, i) { CB_I[c] = i; });   // índice (base 0) por nombre de columna
 var CB_HOJA_EST = 'Estadistica Cambios';
@@ -78,7 +79,7 @@ function procesarCambios() {
     });
   });
   // crear antes que firmarB (los correos llegan en cualquier orden); dentro de cada tipo, por ts
-  var peso = {crear: 0, modificar: 0, firmarB: 1, firmar: 1, autorizar: 2, rechazar: 2, cancelar: 3};   // v61: modificar / firmar
+  var peso = {crear: 0, modificar: 0, firmarB: 1, firmar: 1, autorizar: 2, rechazar: 2, cancelar: 3, pago: 4};   // v61: modificar / firmar
   acciones.sort(function (x, y) {
     var px = peso[x.a.accion] === undefined ? 9 : peso[x.a.accion], py = peso[y.a.accion] === undefined ? 9 : peso[y.a.accion];
     return px - py || String(x.a.ts || '').localeCompare(String(y.a.ts || ''));
@@ -126,7 +127,8 @@ function cbAplicarAccion(ctx, a) {
   if (a.accion === 'rechazar') return cbRechazar(ctx, a);
   if (a.accion === 'cancelar') return cbCancelar(ctx, a);   // v49 (v61: también A o B)
   if (a.accion === 'modificar') return cbModificar(ctx, a);   // v61
-  if (a.accion === 'firmar') return cbFirmar(ctx, a);         // v61: firmas de A y B después de una modificación
+  if (a.accion === 'firmar') return cbFirmar(ctx, a);
+  if (a.accion === 'pago') return cbMarcarPago(ctx, a);       // v72: el supervisor marca el pago a mano         // v61: firmas de A y B después de una modificación
   return {msg: 'acción desconocida'};
 }
 
@@ -250,7 +252,7 @@ function cbConstruirJson(v, ahoraMs) {
     lista.push({id: String(g('Id')), folio: cbFolioTxt(g('Folio')), estado: g('Estado'), creado: g('Creado'), vence: g('Vence'),
       D: cbFechaCelda(f[CB_I['D']]), tA: +g('tA'), nA: g('nA'), A: g('A'), rpeA: g('rpeA'),
       E: cbFechaCelda(f[CB_I['E']]), tB: +g('tB'), nB: g('nB'), B: g('B'), rpeB: g('rpeB'),
-      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), cubierto: g('Cubierto'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
+      autorizo: g('Autorizó'), fechaAut: g('Fecha aut.'), autorizo2: g('Autorizó 2'), fechaAut2: g('Fecha aut. 2'), motivo: g('Motivo rechazo'), pago: g('Pago') || 'Pendiente', especial: g('Especial'), modif: g('Modifica'), cubierto: g('Cubierto'), pagoNota: g('Nota pago'), firmoA: !!g('Firma A'), firmoB: !!g('Firma B'),
       pdfNom: g('PDF') ? cbPdfNombre(cbFilaACambio(f)) : '', pdfCarp: g('PDF') ? cbPdfCarpeta(g('Creado') || g('Fecha aut.')) : ''});   // v49: solo nombre y carpeta, nunca el enlace
   }
   lista.sort(function (a, b) { return String(a.creado).localeCompare(String(b.creado)); });
@@ -468,6 +470,26 @@ function cbPdfCarpeta(fechaIso) {   // misma ruta que cbGuardarEnDrive (la PC de
   var p = cbFechaTxt(fechaIso).split('/').reverse();
   if (p.length !== 3) p = _asF(new Date()).split('-');
   return 'CAMBIOS ECONOMICOS/' + p[0] + '/' + p[1] + ' - ' + CB_MESES[+p[1] - 1];
+}
+/* v72: un supervisor marca a mano el pago de un cambio autorizado (Pagado / Sin pagar / Pendiente).
+   El valor va en a.op (queda dentro de la prueba firmada con su llave); la nota es opcional. */
+function cbMarcarPago(ctx, a) {
+  var u = cbUsuario(ctx, a.rpe);
+  if (!u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien marca el pago no es supervisor activo: ' + a.rpe};
+  if (!_supVerificar(a, ctx.usr)) return {msg: 'pago RECHAZADO por el servidor (llave/prueba): ' + a.rpe};
+  var val = String(a.op || '');
+  if (['Pagado', 'Sin pagar', 'Pendiente'].indexOf(val) < 0) return {msg: 'valor de pago inválido: ' + val};
+  if (!Array.isArray(a.ids) || a.ids.length !== 1) return {msg: 'lista de cambios inválida'};
+  var i = ctx.por[String(a.ids[0])];
+  if (i === undefined) return {espera: true};
+  var f = ctx.v[i];
+  if (f[CB_I['Estado']] !== 'Autorizado') return {msg: a.ids[0] + ': solo se marca el pago de cambios autorizados'};
+  var sup = cbSupervisor(a.rpe), quien = sup ? sup[1] : String(u[1]), nota = String(a.motivo || '').trim().slice(0, 300);
+  var txt = val + ' · marcado por ' + quien + ' (' + _asF(new Date()) + ')' + (nota ? ': ' + nota : '');
+  ctx.h.getRange(i + 1, CB_I['Pago'] + 1).setValue(val);
+  ctx.h.getRange(i + 1, CB_I['Nota pago'] + 1).setValue(txt);
+  f[CB_I['Pago']] = val; f[CB_I['Nota pago']] = txt;
+  return {cambio: true};
 }
 /* v49: un supervisor cancela un cambio (por error al capturarlo). Queda en la hoja como 'Cancelado' con quién, cuándo y motivo. */
 function cbCancelar(ctx, a) {
