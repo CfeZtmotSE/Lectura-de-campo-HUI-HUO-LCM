@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-12T13:09:13.903Z",
+ "generado": "2026-12-12T22:29:12.362Z",
  "cambios": [
   {
    "id": "Cmxcu8bqxjmf6x",
@@ -243,8 +243,8 @@
   },
   {
    "id": "Cmxjhlebhilomj",
-   "folio": "",
-   "estado": "Pendiente autorización",
+   "folio": "0007",
+   "estado": "Autorizado",
    "creado": "2026-12-11T21:17:16.348Z",
    "vence": "2026-12-12T21:17:16.348Z",
    "D": "2026-12-17",
@@ -257,8 +257,8 @@
    "nB": 4,
    "B": "Miguel Fraga Soto",
    "rpeB": "9B1TP",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-12T22:21:24.839Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
@@ -274,9 +274,9 @@
   {
    "id": "Cmxjhrul6k54l0",
    "folio": "",
-   "estado": "Pendiente supervisor",
+   "estado": "Pendiente compañero",
    "creado": "2026-12-11T21:22:17.368Z",
-   "vence": "2026-12-18T05:00:00.000Z",
+   "vence": "2026-12-13T22:21:24.839Z",
    "D": "2026-12-18",
    "tA": 1,
    "nA": 2,
@@ -287,8 +287,8 @@
    "nB": 5,
    "B": "Miguel Fraga Soto",
    "rpeB": "9B1TP",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-12T22:21:24.839Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
