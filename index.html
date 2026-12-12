@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v70</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v71</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v70">
+    <input type="hidden" name="_app_version" value="v71">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v70", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v71", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3972,7 +3972,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v70";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v71";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4070,7 +4070,8 @@ setTimeout(cbEnviarPendientes, 5000);
       <button class="as-btn sec" style="padding:6px 12px;" onclick="supSalir(true)">Salir</button>
     </div>
     <div id="supAvisoLlave" class="as-err" style="display:none;">⚠ Debes volver a crear tu contraseña una vez (para poder firmar autorizaciones). Pide que marquen «Restablecer» en tu usuario, espera unos 10 minutos y créala de nuevo en esta pestaña. Mientras tanto no podrás autorizar ni rechazar.</div>
-    <details class="sup-sec"><summary>✍ Pendientes de tu firma <span id="supCntPend" class="sup-cnt"></span></summary>
+    <div id="supHoy"></div>   <!-- v71: pendientes de hoy -->
+    <details class="sup-sec" id="supSecPend"><summary>✍ Pendientes de tu firma <span id="supCntPend" class="sup-cnt"></span></summary>
     <div style="margin:6px 0;"><a href="javascript:void(0)" onclick="supTodos(true)" style="color:var(--accent2); font-size:.85rem;">Marcar todos</a> ·
       <a href="javascript:void(0)" onclick="supTodos(false)" style="color:var(--accent2); font-size:.85rem;">Quitar marcas</a></div>
     <div id="supLista"></div>
@@ -4081,7 +4082,7 @@ setTimeout(cbEnviarPendientes, 5000);
     <div id="supEnvio" class="as-nota" style="margin-top:8px;"></div>
     <div id="supGenerado" class="as-nota" style="margin-top:4px;"></div>
     </details>
-    <details class="sup-sec"><summary>🔁 Cambios vigentes <span id="supCntVig" class="sup-cnt"></span></summary>
+    <details class="sup-sec" id="supSecVig"><summary>🔁 Cambios vigentes <span id="supCntVig" class="sup-cnt"></span></summary>
     <div class="as-nota">Para cancelar un cambio capturado por error, o ver dónde quedó el PDF firmado (OneDrive CFE: OPERADORES HUI).</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;" id="supVigFil">
       <button class="as-btn" data-v="vig" onclick="supVigVer='vig';supVigentesPintar()">Vigentes</button>
@@ -4091,13 +4092,13 @@ setTimeout(cbEnviarPendientes, 5000);
     </div>
     <div id="supVigentes"></div>
     </details>
-    <details class="sup-sec"><summary>📋 Listas de asistencia</summary>
+    <details class="sup-sec" id="supSecLis"><summary>📋 Listas de asistencia</summary>
     <div class="as-nota">Una sola firma por semana. El PDF firmado se envía cuando firman los dos supervisores.</div>
     <div id="supListas"></div>
     <div id="supSemana" style="display:none; margin-top:12px;"></div>
     <div id="supListasGen" class="as-nota" style="margin-top:6px;"></div>
     </details>
-    <details class="sup-sec" ontoggle="if(this.open) supIncPintar()"><summary>📋 Incidencias del personal</summary>   <!-- v60 -->
+    <details class="sup-sec" id="supSecInc" ontoggle="if(this.open) supIncPintar()"><summary>📋 Incidencias del personal</summary>   <!-- v60 -->
     <div class="as-nota">Vacaciones, coberturas de puesto, faltas, retardos y cambios. Solo supervisores.</div>
     <div class="cb-filtros" style="margin-top:6px;">
       <select id="supIncPer" onchange="supIncPintar()"></select>
@@ -4289,7 +4290,7 @@ function supPintar(){
       '<div class="sup-det" id="supD_' + c.id + '">' + supBoletaTxt(c) + "</div></div></div>";
   }).join("") : '<p class="as-nota">No hay cambios pendientes de tu firma.</p>';
   document.getElementById("supCntPend").textContent = lis.length ? String(lis.length) : "";
-  supVigentesPintar(); supListasPintar(); supPanelPintar();
+  supVigentesPintar(); supListasPintar(); supPanelPintar(); supHoyPintar();
   document.getElementById("supGenerado").textContent = cbPub.generado ? "Lista publicada: " + cbPub.generado : "Aún no se ha cargado la lista publicada.";
   supEstadoEnvio();
 }
@@ -4453,7 +4454,7 @@ _lisLeer();
 function lisCargar(){
   _lisLeer();
   estFetch(LIS_URL).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); if(typeof asPintar === "function") asPintar(); })
+    .then(function(j){ lisPub = {generado: j.generado || "", semanas: j.semanas || []}; CARGAS.lis = Date.now(); lisLimpiar(); supListasPintar(); if(typeof supHoyPintar === "function") supHoyPintar(); if(typeof asPintar === "function") asPintar(); })
     .catch(function(){ supListasPintar(); });
 }
 /* se descartan las firmas que el servidor ya publicó (o la semana ya se envió) */
@@ -4473,7 +4474,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v70";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v71";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4631,6 +4632,7 @@ function supIncPintar(){
   sp.innerHTML = '<option value="">Todo el personal</option>' + gente.map(function(u){ return '<option value="' + _panEsc(u.rpe) + '">' + _panEsc(u.nom) + "</option>"; }).join(""); sp.value = per;
   var hoy = _f(new Date()), lim = _sumarDias(hoy, -60), h = "";
   var ok = function(rpe){ return !per || String(rpe).toUpperCase() === per; };
+  if(per) h += _supFicha(per);   // v71
   var nom = function(rpe){ var u = _asUsuario(String(rpe).toUpperCase()); return u ? u.nom : rpe; };
   var est2 = function(f1, f2){ return f2 < hoy ? '<span class="as-nota">(terminó)</span>' : f1 > hoy ? '<span class="as-info">(próximas)</span>' : '<span class="as-ok">(en curso)</span>'; };
   if(ver === "todo" || ver === "vac"){
@@ -4718,6 +4720,87 @@ function _supCamTablero(ok, nom){
     : '<p class="as-nota">Sin cambios en esa semana.</p>';
   return h;
 }
+/* ================= v71: PENDIENTES DE HOY ================= */
+function supIr(id, ver){
+  var d = document.getElementById(id); if(!d) return;
+  if(ver){ var sv = document.getElementById("supIncVer"); if(sv) sv.value = ver; var sp = document.getElementById("supIncPer"); if(sp) sp.value = ""; }
+  d.open = true; if(id === "supSecInc") supIncPintar();
+  d.scrollIntoView({behavior: "smooth", block: "start"});
+}
+function supHoyPintar(){
+  var el = document.getElementById("supHoy"); if(!el || !supUser) return;
+  var hoy = _f(new Date()), baja = function(e){ return e === "Rechazado" || e === "Vencido" || e === "Cancelado"; }, it = [];
+  var todos = cbTodos(), aut = todos.filter(function(c){ return cbEstadoVista(c) === "Autorizado"; });
+  var n = supPendientes().length;
+  if(n) it.push({c: "#b91c1c", n: n, t: "Cambios esperando tu firma", go: "supIr('supSecPend')"});
+  var sl = lisSemanas().filter(function(w){ return !w.enviada && w.dias && w.dias[6] && w.dias[6].fecha < hoy && w.lunes >= _sumarDias(_cbSemana(hoy), -14); });   // solo las 2 semanas anteriores
+  if(sl.length) it.push({c: "#b91c1c", n: sl.length, t: "Lista" + (sl.length > 1 ? "s" : "") + " de semana terminada sin enviar (" + sl.map(function(w){ return _cbDiaTxt(w.lunes); }).join(", ") + ")", go: "supIr('supSecLis')"});
+  var vencP = aut.filter(function(c){ return String(c.E).slice(0, 10) < hoy && c.pago !== "Pagado"; }).length;
+  if(vencP) it.push({c: "#b91c1c", n: vencP, t: "Turnos que ya debieron pagarse y no aparecen como pagados", go: "supIr('supSecInc','cam')"});
+  var noC = aut.filter(function(c){ return c.cubierto === "No cubierto" && String(c.D).slice(0, 10) >= _sumarDias(hoy, -30); }).length;
+  if(noC) it.push({c: "#7c3aed", n: noC, t: "Cambios no cubiertos (últimos 30 días)", go: "supIr('supSecInc','cam')"});
+  var porV = todos.filter(function(c){ var e = cbEstadoVista(c); return (e === "Pendiente compañero" || e === "Pendiente firmas") && c.vence && Date.parse(c.vence) - Date.now() < 24 * 3600000; }).length;
+  if(porV) it.push({c: "#d97706", n: porV, t: "Cambios que vencen en menos de 24 h por falta de firma del trabajador", go: "supIr('supSecVig')"});
+  var vac = asUsuarios.filter(function(u){ return u.vac && u.vac.d >= hoy && u.vac.d <= _sumarDias(hoy, 7); });
+  if(vac.length) it.push({c: "#2563eb", n: vac.length, t: "Inician vacaciones esta semana: " + vac.map(function(u){ return u.nom + " (" + _cbDiaTxt(u.vac.d) + ")"; }).join(", "), go: "supIr('supSecInc','vac')"});
+  el.innerHTML = '<div style="margin:10px 0;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:10px;background:rgba(127,127,127,.06);">' +
+    "<b>📌 Pendientes de hoy</b> <span class='as-nota'>(" + _cbDiaTxt(hoy) + ")</span>" +
+    (it.length ? it.map(function(x){
+      return '<div onclick="' + x.go + '" style="cursor:pointer;display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-left:5px solid ' + x.c + ';border-radius:6px;background:rgba(127,127,127,.08);">' +
+        '<span style="font-size:1.35rem;font-weight:700;color:' + x.c + ';min-width:28px;text-align:center;">' + x.n + "</span><span style='flex:1;'>" + _panEsc(x.t) + "</span><span class='as-nota'>Ver ›</span></div>";
+    }).join("") : '<div class="as-ok" style="margin-top:6px;">✔ Todo al día: no hay nada pendiente.</div>') + "</div>";
+}
+function asIrPestana(){ var b = document.querySelectorAll("nav button")[1]; if(b) b.click(); window.scrollTo(0, 0); }
+
+/* ================= v71: FICHA POR PERSONA (Incidencias, al elegir una persona) ================= */
+function _supFicha(rpe){
+  var u = _asUsuario(rpe); if(!u) return "";
+  var hoy = _f(new Date()), n = _norm(u.nom), g = "";
+  Object.keys(GRUPOS_ROL).forEach(function(k){ if(GRUPOS_ROL[k].some(function(x){ return _norm(x) === n; })) g = k; });
+  var baja = function(e){ return e === "Rechazado" || e === "Vencido" || e === "Cancelado"; };
+  var cs = cbTodos().filter(function(c){ return !baja(cbEstadoVista(c)) && (c.rpeA === u.rpe || c.rpeB === u.rpe); });
+  /* próximos turnos: rol + cambios */
+  var prox = [];
+  for(var i = 0; i <= 14 && prox.length < 6; i++){
+    var f = _sumarDias(hoy, i);
+    for(var t = 1; t <= 3; t++){
+      if(_cbFin(f, t) < Date.now()) continue;
+      /* puesto temporal: si cubre a alguien trabaja SU rol; si alguien lo cubre a él, sus turnos son del otro */
+      var nr = n, cubiertoPor = null;
+      if(u.pt && u.pt.c && f >= u.pt.d && f <= u.pt.h){ var uc = _asUsuario(u.pt.c); if(uc) nr = _norm(uc.nom); }
+      asUsuarios.forEach(function(y){ if(y.pt && y.pt.c === u.rpe && f >= y.pt.d && f <= y.pt.h) cubiertoPor = y; });
+      var e = asEsperados(f, t), suyo = e && (_norm(e.op) === nr || _norm(e.ay) === nr), txt = "";
+      if(suyo && cubiertoPor && nr === n){ suyo = false; }
+      var deja = cs.filter(function(c){ return (c.rpeA === u.rpe && String(c.D).slice(0, 10) === f && +c.tA === t) || (c.rpeB === u.rpe && String(c.E).slice(0, 10) === f && +c.tB === t); })[0];
+      var cubre = cs.filter(function(c){ return (c.rpeB === u.rpe && String(c.D).slice(0, 10) === f && +c.tA === t) || (c.rpeA === u.rpe && String(c.E).slice(0, 10) === f && +c.tB === t); })[0];
+      if(suyo && asVac(u, f)) txt = "<span class='as-nota'>vacaciones</span>";
+      else if(suyo && deja) txt = "<span class='as-nota'>lo cubre " + _panEsc(deja.rpeA === u.rpe ? deja.B : deja.A) + "</span>";
+      else if(suyo) txt = nr !== n ? "por rol (cubre a " + _panEsc(_asUsuario(u.pt.c).nom) + ")" : "por rol";
+      else if(cubre) txt = "<span class='as-info'>por cambio (cubre a " + _panEsc(cubre.rpeB === u.rpe ? cubre.A : cubre.B) + ")</span>";
+      if(txt) prox.push("<li>" + _cbDiaTxt(f) + " — " + AS_TURNOS[t].n + " (" + (t === 1 ? "entra 23:00 del día anterior" : AS_TURNOS[t].h) + ") · " + txt + "</li>");
+      if(prox.length >= 6) break;
+    }
+  }
+  var mes = hoy.slice(0, 7), ped = 0, cub = 0, debe = 0, leDeben = 0, pag = 0;
+  cs.forEach(function(c){
+    if(String(c.D).slice(0, 7) === mes){ if(c.rpeA === u.rpe) ped++; else cub++; }
+    if(cbEstadoVista(c) === "Autorizado"){ if(c.pago === "Pagado"){ if(c.rpeB === u.rpe) pag++; } else if(c.rpeA === u.rpe) debe++; else leDeben++; }
+  });
+  var fa = {f: 0, r: 0, o: 0};
+  (lisPub.semanas || []).forEach(function(w){ Object.keys(w.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && String(m[1]).toUpperCase() === u.rpe){ var v = String(w.coment[k]); if(v.indexOf("OMISION") === 0) fa.o++; else if(v === "FALTA") fa.f++; else if(v === "RETARDO") fa.r++; } }); });
+  var pu = (panPub.usuarios || []).filter(function(x){ return x.rpe === u.rpe; })[0], ua = pu && pu.ultAsis ? pu.ultAsis.fecha + " · " + pu.ultAsis.turno : "—";
+  var dato = function(v, t, col){ return '<div style="flex:1;min-width:90px;text-align:center;padding:6px;border-radius:6px;background:rgba(127,127,127,.1);"><div style="font-size:1.25rem;font-weight:700;' + (v && col ? "color:" + col + ";" : "") + '">' + v + '</div><div style="font-size:.75rem;opacity:.8;">' + t + "</div></div>"; };
+  return '<div style="margin:10px 0;padding:12px;border:1px solid rgba(127,127,127,.35);border-left:6px solid #00843D;border-radius:10px;">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><span style="font-size:1.1rem;font-weight:700;">🪪 ' + _panEsc(u.nom) + "</span><br><span class='as-nota'>RPE " + _panEsc(u.rpe) + " · " +
+      (u.rol === "cobertura" ? "Cobertura" : _panEsc(u.pue) + (g ? " · Grupo " + g : "")) + (u.pt && u.pt.h >= hoy ? " · Temporal: " + _panEsc(u.pt.p) + " del " + u.pt.d + " al " + u.pt.h : "") + "</span></div>" +
+      '<a href="javascript:void 0" onclick="supIncPersona(\'' + _panEsc(u.rpe) + '\')" style="color:var(--accent2);font-size:.85rem;">✖ Quitar filtro</a></div>' +
+    (u.vac && u.vac.h >= hoy ? '<div class="as-info" style="margin-top:6px;">🏖 Vacaciones del ' + _cbDiaTxt(u.vac.d) + " al " + _cbDiaTxt(u.vac.h) + "</div>" : "") +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + dato(ped, "Pidió (mes)") + dato(cub, "Cubrió (mes)") + dato(debe, "Debe pagar", "#b91c1c") + dato(leDeben, "Le deben", "#b91c1c") + dato(pag, "Le pagaron", "#00843D") +
+      dato(fa.f, "Faltas", "#b91c1c") + dato(fa.r, "Retardos", "#d97706") + dato(fa.o, "Omisiones", "#2563eb") + "</div>" +
+    "<div style='margin-top:8px;'><b>Próximos turnos</b>" + (prox.length ? "<ul style='margin:4px 0 0 18px;padding:0;'>" + prox.join("") + "</ul>" : " <span class='as-nota'>— sin turnos en los próximos 14 días</span>") + "</div>" +
+    "<div class='as-nota' style='margin-top:6px;'>Último registro de asistencia: " + _panEsc(ua) + " · Faltas/retardos/omisiones de las últimas 12 semanas.</div></div>";
+}
+
 /* v61: modificar / cancelar vacaciones desde Incidencias (abre el mismo cuadro de Usuarios) */
 function supVacAbrir(rpe, cancelar){
   supAdmAbrir("temporal", rpe); supTmpModo("vac"); supTmpRegreso();
