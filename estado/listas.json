@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-12T13:09:17.583Z",
+ "generado": "2026-12-13T12:59:17.542Z",
  "semanas": [
   {
    "lunes": "2026-12-07",
@@ -203,6 +203,39 @@
     },
     {
      "fecha": "2026-12-12",
+     "firmas": 5,
+     "faltan": [
+      "Matutino — Ayudante (le tocaba a Mario García Salinas)"
+     ],
+     "reg": [
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9B1WX",
+       "nom": "Héctor Gutiérrez Ovalle",
+       "cubre": "Efraim Gilberto Garza Elguezabal",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1T6",
+       "nom": "Juan Eduardo Hernández Aguilar",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-13",
      "firmas": 2,
      "faltan": [
       "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
@@ -211,12 +244,6 @@
       "Vespertino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
      ],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-13",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     }
    ],
    "reviso": null,
