@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v75</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v76</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v75">
+    <input type="hidden" name="_app_version" value="v76">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v75", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v76", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3978,7 +3978,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v75";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v76";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4420,6 +4420,11 @@ function supAbrirModal(modo){
     : modo === "pago" ? _supPagoResumen(supCancelId)
     : modo === "cancelar" ? "El cambio queda Cancelado (desaparece de la lista; en la hoja queda registrado quién lo canceló, cuándo y por qué)."
     : "Los cambios quedan Rechazados con el motivo que escribas.";
+  if(lista){   // v76: firmar también la casilla del otro supervisor por ausencia (P.A.)
+    var yo = LIS_ROL[supUser.rpe], otroN = yo === "vobo" ? "REVISÓ (Ing. Alejandro Navarro)" : "VoBo (Ing. Víctor Rendón)";
+    document.getElementById("supResumen").innerHTML = _panEsc(document.getElementById("supResumen").textContent) +
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px;border:1px dashed var(--line);border-radius:6px;cursor:pointer;"><input type="checkbox" id="supPA"> <span>Firmar también la casilla <b>' + otroN + '</b> por ausencia (vacaciones). En el PDF aparece «P.A.» con tu nombre y la lista se envía con tu firma.</span></label>';
+  }
   document.getElementById("supLblFirma").textContent = lista ? "Firma (con el dedo o el mouse) — una sola para toda la semana" : "Firma (con el dedo o el mouse) — una sola para todos los seleccionados";
   document.getElementById("supBloqueFirma").style.display = modo === "rechazar" || modo === "cancelar" || modo === "pago" ? "none" : "block";
   document.getElementById("supBloquePago").style.display = modo === "pago" ? "block" : "none";
@@ -4497,7 +4502,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v75";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v76";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4513,7 +4518,8 @@ function lisEnviarPendientes(){
 function lisSemanas(){
   return lisPub.semanas.map(function(s){
     var o = {}; for(var k in s) o[k] = s[k];
-    lisAcc.forEach(function(a){ var rol = LIS_ROL[a.rpe]; if(a.lunes === s.lunes && rol && !s.enviada && !o[rol]) o[rol] = {nom: a.nom, ts: a.ts, local: true}; });
+    lisAcc.forEach(function(a){ var rol = LIS_ROL[a.rpe]; if(a.lunes === s.lunes && rol && !s.enviada && !o[rol]) o[rol] = {nom: a.nom, ts: a.ts, local: true};
+      var otro = rol === "reviso" ? "vobo" : "reviso"; if(a.op === "PA" && a.lunes === s.lunes && rol && !s.enviada && !o[otro]) o[otro] = {nom: a.nom + " (P.A.)", ts: a.ts, local: true}; });   // v76
     return o;
   });
 }
@@ -4555,11 +4561,40 @@ function _supMarOpc(){
     .map(function(u){ return '<option value="' + _panEsc(u.rpe) + '">' + _panEsc(u.nom) + "</option>"; }).join("");
 }
 function _supOmTurno(v){ return "(" + ({1: "Nocturno", 2: "Matutino", 3: "Vespertino"}[String(v).split(" ")[1]] || "?") + ")"; }   // v62
+/* v76: marca = "<TIPO> <turno> <puesto>" (FALTA / RETARDO / OMISION / COBERTURA). Falta, omisión y cobertura completan la casilla sin firma. */
+var supDias = {};
+function _supMarParse(v){ var m = /^(OMISION|FALTA|RETARDO|COBERTURA)(?: ([123]) (Operador|Ayudante))?$/.exec(String(v || "")); return m ? {tipo: m[1], t: m[2] ? +m[2] : 0, pue: m[3] || ""} : {tipo: "", t: 0, pue: ""}; }
+function supMarTipo(f){ var c = document.getElementById("supMarC_" + f); if(c) c.style.display = document.getElementById("supMarT_" + f).value === "FALTA" ? "" : "none"; }
+function supMarTurnoRol(f){
+  var u = _asUsuario(document.getElementById("supMarP_" + f).value); if(!u) return;
+  var n = _norm(u.nom);
+  if(u.pt && u.pt.c && f >= u.pt.d && f <= u.pt.h){ var uc = _asUsuario(u.pt.c); if(uc) n = _norm(uc.nom); }
+  for(var t = 1; t <= 3; t++){ var e = asEsperados(f, t); if(e && (_norm(e.op) === n || _norm(e.ay) === n)){ document.getElementById("supMarN_" + f).value = String(t); return; } }
+}
 function supMarAgregar(f){
-  var p = document.getElementById("supMarP_" + f).value, t = document.getElementById("supMarT_" + f).value;
+  var p = document.getElementById("supMarP_" + f).value, tipo = document.getElementById("supMarT_" + f).value, t = document.getElementById("supMarN_" + f).value, c = document.getElementById("supMarC_" + f).value;
   if(!p) return;
-  if(t.indexOf("OMISION") === 0){ var u = _asUsuario(p); t += " " + (u ? asPue(u, f) : "Operador"); }   // v62: "OMISION <turno> <puesto>"
-  (supMarcas[f] = supMarcas[f] || {})[p] = t; supMarPintar(f); supBorrGuardar();
+  var u = _asUsuario(p), pue = u ? asPue(u, f) : "Operador";
+  (supMarcas[f] = supMarcas[f] || {})[p] = tipo + " " + t + " " + pue;
+  if(tipo === "FALTA" && c && c !== p) supMarcas[f][c] = "COBERTURA " + t + " " + pue;   // quien se quedó a cubrir ese lugar
+  supMarPintar(f); supBorrGuardar();
+}
+function _supDiaEst(f){
+  var d = supDias[f]; if(!d || d.futuro) return "";
+  var m = supMarcas[f] || {}, falt = [], just = (d.justif || []).slice();
+  (d.faltan || []).forEach(function(x){
+    var tn = x.split(" — ")[0], pu = /— (Operador|Ayudante)/.exec(x), t = tn === "Nocturno" ? 1 : tn === "Matutino" ? 2 : 3, ok = "";
+    Object.keys(m).forEach(function(p){
+      var q = _supMarParse(m[p]);
+      if(!ok && pu && (q.tipo === "FALTA" || q.tipo === "COBERTURA" || q.tipo === "OMISION") && q.t === t && q.pue === pu[1]) ok = q.tipo;
+      if(!ok && q.tipo === "FALTA" && !q.t){ var u = _asUsuario(p); if(u && x.indexOf(u.nom) >= 0) ok = "FALTA"; }
+    });
+    if(ok) just.push(x.replace(/ \(le tocaba a [^)]*\)/, "") + ": " + (ok === "FALTA" ? "falta" : ok === "COBERTURA" ? "cobertura" : "omisión digital"));
+    else falt.push(x);
+  });
+  return (falt.length ? "<b>" + (6 - falt.length) + "/6</b> completas" : '<b class="as-ok">✔ 6/6 completo</b>') + " (" + d.firmas + " con firma" + (just.length ? ", " + just.length + " justificada" + (just.length > 1 ? "s" : "") : "") + ")" +
+    (just.length ? '<br><span class="as-nota">Sin firma pero justificado: ' + _panEsc(just.join("; ")) + "</span>" : "") +
+    (falt.length ? '<br><span class="as-falta">Faltan: ' + _panEsc(falt.join("; ")) + "</span>" : "");
 }
 function supMarQuitar(f, p){ if(supMarcas[f]) delete supMarcas[f][p]; supMarPintar(f); supBorrGuardar(); }
 /* v74: borrador automático de marcas y comentarios (antes se perdían si no se firmaba la lista) */
@@ -4585,11 +4620,13 @@ function supMarPintar(f){
   var el = document.getElementById("supMar_" + f); if(!el) return;
   var m = supMarcas[f] || {};
   el.innerHTML = Object.keys(m).map(function(p){
-    var u = _asUsuario(p), om = String(m[p]).indexOf("OMISION") === 0;
-    return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border-radius:12px;background:' + (om ? "#1e3a8a" : m[p] === "FALTA" ? "#7f1d1d" : "#78350f") + ';color:#fff;font-size:.82rem;">' +
-      (om ? "📵 Omisión digital " + _supOmTurno(m[p]) + ": " : m[p] === "FALTA" ? "❌ Falta: " : "⏰ Retardo: ") + _panEsc(u ? u.nom : p) +
+    var u = _asUsuario(p), q = _supMarParse(m[p]), tn = q.t ? " (" + AS_TURNOS[q.t].n + ")" : "";
+    var est = {OMISION: ["#1e3a8a", "📵 Omisión digital"], FALTA: ["#7f1d1d", "❌ Falta"], RETARDO: ["#78350f", "⏰ Retardo"], COBERTURA: ["#065f46", "🔄 Cobertura"]}[q.tipo] || ["#78350f", "⏰ Retardo"];
+    return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border-radius:12px;background:' + est[0] + ';color:#fff;font-size:.82rem;">' +
+      est[1] + tn + ": " + _panEsc(u ? u.nom : p) +
       (supMarBloq ? "" : ' <a href="javascript:void(0)" style="color:#fff;text-decoration:none;" onclick="supMarQuitar(\'' + f + '\',\'' + _panEsc(p) + '\')">✕</a>') + "</span>";
   }).join("");
+  var de = document.getElementById("supDiaEst_" + f); if(de) de.innerHTML = _supDiaEst(f);   // v76
 }
 function supSemAbrir(l){
   var s = lisSemanas().filter(function(x){ return x.lunes === l; })[0], box = document.getElementById("supSemana");
@@ -4599,13 +4636,13 @@ function supSemAbrir(l){
   var rol = LIS_ROL[supUser.rpe], mio = s[rol], bloq = !!s.enviada;
   var h = '<div style="border:1px solid var(--line); border-radius:6px; padding:12px;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br><span class='as-nota'>" + lisEstadoTxt(s) + "</span>";
   s.dias.forEach(function(d){
-    h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : d.firmas + "/6 firmas");
-    if(!d.futuro && d.faltan && d.faltan.length) h += '<br><span class="as-falta">Faltan: ' + d.faltan.join("; ") + "</span>";
+    h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : '<span id="supDiaEst_' + d.fecha + '"></span>');   // v76: se llena con _supDiaEst
     if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : ' oninput="supBorrGuardar()"') + "></textarea>";
     if(!d.futuro) h += '<div id="supMar_' + d.fecha + '" style="margin-top:4px;"></div>' + (bloq ? "" :   /* v58: falta / retardo por persona */
-      '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><select id="supMarP_' + d.fecha + '" style="flex:2;min-width:160px;">' + _supMarOpc() + '</select>' +
-      '<select id="supMarT_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option>' +
-      '<option value="OMISION 1">Omisión digital · T1 Nocturno</option><option value="OMISION 2">Omisión digital · T2 Matutino</option><option value="OMISION 3">Omisión digital · T3 Vespertino</option></select>' +
+      '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><select id="supMarP_' + d.fecha + '" onchange="supMarTurnoRol(\'' + d.fecha + '\')" style="flex:2;min-width:160px;">' + _supMarOpc() + '</select>' +
+      '<select id="supMarT_' + d.fecha + '" onchange="supMarTipo(\'' + d.fecha + '\')" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option><option value="OMISION">Omisión digital</option><option value="COBERTURA">Cobertura (cubrió el turno)</option></select>' +
+      '<select id="supMarN_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="1">T1 Nocturno</option><option value="2">T2 Matutino</option><option value="3">T3 Vespertino</option></select>' +
+      '<select id="supMarC_' + d.fecha + '" style="flex:2;min-width:160px;"><option value="">Lo cubrió: nadie / no aplica</option>' + _supMarOpc().replace(/<option value="">[^<]*<\/option>/, "").replace(/">/g, '">Lo cubrió: ') + "</select>" +
       '<button class="as-btn sec" style="padding:5px 10px;" onclick="supMarAgregar(\'' + d.fecha + '\')">+ Marcar</button></div>');
     h += "</div>";
   });
@@ -4615,7 +4652,8 @@ function supSemAbrir(l){
   box.innerHTML = h + "</div>"; box.style.display = "block";
   s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
   supMarcas = {}; supMarBloq = bloq;
-  Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2){ var v = String(s.coment[k]); (supMarcas[m[0]] = supMarcas[m[0]] || {})[m[1]] = v.indexOf("OMISION") === 0 ? v : v.indexOf("FALTA") >= 0 ? "FALTA" : "RETARDO"; } });
+  Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2){ var v = String(s.coment[k]); (supMarcas[m[0]] = supMarcas[m[0]] || {})[m[1]] = v; } });
+  supDias = {}; s.dias.forEach(function(d){ supDias[d.fecha] = d; });
   if(!bloq){   // v74: recuperar el borrador de este equipo
     var bo = null; try { bo = JSON.parse(localStorage.getItem(_supBorrKey(l)) || "null"); } catch(e){}
     if(bo){
@@ -4635,6 +4673,7 @@ function supConfirmarLista(pw, err){
   var com = {}; s.dias.forEach(function(d){ var e = document.getElementById("supCom_" + d.fecha), t = e ? e.value.trim().slice(0, 300) : ""; if(t) com[d.fecha] = t; });
   Object.keys(supMarcas).forEach(function(f){ Object.keys(supMarcas[f]).forEach(function(p){ com[f + "|" + p] = supMarcas[f][p]; }); });   /* v58: "fecha|RPE": FALTA / RETARDO */
   var acc = {accion: "firmarLista", id: _cbNuevoId(), lunes: supLunes, rpe: supUser.rpe, nom: supUser.nom, ts: new Date().toISOString(), firma: _supFirmaPng(), coment: com, env: false};
+  var pa = document.getElementById("supPA"); if(pa && pa.checked) acc.op = "PA";   // v76: va dentro de la prueba firmada
   acc.prueba = supPrueba(acc, _llaveHex(pw, supUser.salt));
   var previo = lisAcc.slice();
   lisAcc = lisAcc.filter(function(a){ return a.env || a.lunes !== acc.lunes || a.rpe !== acc.rpe; });
@@ -4714,16 +4753,16 @@ function supIncPintar(){
   }
   if(ver === "todo" || ver === "fal"){
     var fl = [];
-    (lisPub.semanas || []).forEach(function(s){ Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && ok(m[1])){ var vv = String(s.coment[k]); fl.push({f: m[0], rpe: m[1], t: vv.indexOf("OMISION") === 0 ? "Omisión digital" : vv.indexOf("FALTA") >= 0 ? "Falta" : "Retardo", tt: vv.indexOf("OMISION") === 0 ? " " + _supOmTurno(vv) : ""}); } }); });
+    (lisPub.semanas || []).forEach(function(s){ Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && ok(m[1])){ var vv = String(s.coment[k]); fl.push({f: m[0], rpe: m[1], t: vv.indexOf("OMISION") === 0 ? "Omisión digital" : vv.indexOf("FALTA") === 0 ? "Falta" : vv.indexOf("COBERTURA") === 0 ? "Cobertura" : "Retardo", tt: /^\w+ [123]/.test(vv) ? " " + _supOmTurno(vv) : ""}); } }); });
     fl.sort(function(a, b){ return a.f < b.f ? 1 : -1; });
     var cnt = {};   // v62: conteo por persona
-    fl.forEach(function(x){ var c = cnt[x.rpe] = cnt[x.rpe] || {"Falta": 0, "Retardo": 0, "Omisión digital": 0}; c[x.t]++; });
+    fl.forEach(function(x){ var c = cnt[x.rpe] = cnt[x.rpe] || {"Falta": 0, "Retardo": 0, "Omisión digital": 0, "Cobertura": 0}; c[x.t]++; });
     var resumen = Object.keys(cnt).sort(function(a, b){ return nom(a) < nom(b) ? -1 : 1; }).map(function(r){ var c = cnt[r];
-      return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(nom(r)) + "</a></td><td style='text-align:center'>" + c["Omisión digital"] + "</td><td style='text-align:center'>" + c["Falta"] + "</td><td style='text-align:center'>" + c["Retardo"] + "</td></tr>"; }).join("");
+      return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(nom(r)) + "</a></td><td style='text-align:center'>" + c["Omisión digital"] + "</td><td style='text-align:center'>" + c["Falta"] + "</td><td style='text-align:center'>" + c["Retardo"] + "</td><td style='text-align:center'>" + c["Cobertura"] + "</td></tr>"; }).join("");
     h += "<h4 style='margin:12px 0 4px;'>❌ Faltas, retardos y omisiones digitales</h4>" + (fl.length ?
-      "<table style='width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:8px;' border='1' cellpadding='4'><tr><th style='text-align:left'>Persona</th><th>📵 Omisiones</th><th>❌ Faltas</th><th>⏰ Retardos</th></tr>" + resumen + "</table>" +
+      "<table style='width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:8px;' border='1' cellpadding='4'><tr><th style='text-align:left'>Persona</th><th>📵 Omisiones</th><th>❌ Faltas</th><th>⏰ Retardos</th><th>🔄 Coberturas</th></tr>" + resumen + "</table>" +
       fl.map(function(x){
-      return '<div class="sup-item"><div style="flex:1;">' + (x.t === "Falta" ? "❌ " : x.t === "Retardo" ? "⏰ " : "📵 ") + "<b>" + x.t + "</b>" + x.tt + " · " + _panEsc(nom(x.rpe)) + " · " + _cbDiaTxt(x.f) + "</div></div>";
+      return '<div class="sup-item"><div style="flex:1;">' + (x.t === "Falta" ? "❌ " : x.t === "Retardo" ? "⏰ " : x.t === "Cobertura" ? "🔄 " : "📵 ") + "<b>" + x.t + "</b>" + x.tt + " · " + _panEsc(nom(x.rpe)) + " · " + _cbDiaTxt(x.f) + "</div></div>";
     }).join("") + '<p class="as-nota">Se cuentan las marcadas en las listas semanales (últimas 12 semanas). Se guardan al firmar la lista de la semana.</p>' : '<p class="as-nota">Sin faltas, retardos ni omisiones marcadas.</p>');
   }
   if(ver === "todo" || ver === "cam") h += _supCamTablero(ok, nom);
@@ -4892,7 +4931,7 @@ function _supFicha(rpe){
     if(cbEstadoVista(c) === "Autorizado"){ if(c.pago === "Pagado"){ if(c.rpeB === u.rpe) pag++; } else if(c.rpeA === u.rpe) debe++; else leDeben++; }
   });
   var fa = {f: 0, r: 0, o: 0};
-  (lisPub.semanas || []).forEach(function(w){ Object.keys(w.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && String(m[1]).toUpperCase() === u.rpe){ var v = String(w.coment[k]); if(v.indexOf("OMISION") === 0) fa.o++; else if(v === "FALTA") fa.f++; else if(v === "RETARDO") fa.r++; } }); });
+  (lisPub.semanas || []).forEach(function(w){ Object.keys(w.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2 && String(m[1]).toUpperCase() === u.rpe){ var v = String(w.coment[k]); if(v.indexOf("OMISION") === 0) fa.o++; else if(v.indexOf("FALTA") === 0) fa.f++; else if(v.indexOf("RETARDO") === 0) fa.r++; } }); });
   var pu = (panPub.usuarios || []).filter(function(x){ return x.rpe === u.rpe; })[0], ua = pu && pu.ultAsis ? pu.ultAsis.fecha + " · " + pu.ultAsis.turno : "—";
   var dato = function(v, t, col){ return '<div style="flex:1;min-width:90px;text-align:center;padding:6px;border-radius:6px;background:rgba(127,127,127,.1);"><div style="font-size:1.25rem;font-weight:700;' + (v && col ? "color:" + col + ";" : "") + '">' + v + '</div><div style="font-size:.75rem;opacity:.8;">' + t + "</div></div>"; };
   return '<div style="margin:10px 0;padding:12px;border:1px solid rgba(127,127,127,.35);border-left:6px solid #00843D;border-radius:10px;">' +

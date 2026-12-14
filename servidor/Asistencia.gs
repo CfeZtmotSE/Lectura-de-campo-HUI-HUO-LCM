@@ -491,11 +491,17 @@ function _asEntradasDia(fecha, datos) {
 }
 /* Análisis de un día: qué firmas hay, doble turno y faltantes */
 /* v62: omisiones de registro digital marcadas por los supervisores: "fecha|RPE" = "OMISION <turno> <puesto>" */
+/* v76: también FALTA / RETARDO / COBERTURA con turno y puesto ("FALTA 2 Operador"); las FALTA viejas sin turno se ubican por el rol */
 function _asOmisiones(fecha, coment) {
   var out = [];
   Object.keys(coment || {}).forEach(function (k) {
-    var m = k.split('|'), v = /^OMISION ([123]) (Operador|Ayudante)$/.exec(String(coment[k] || ''));
-    if (m.length === 2 && m[0] === fecha && v) out.push({t: +v[1], pue: v[2], rpe: m[1]});
+    var m = k.split('|'); if (m.length !== 2 || m[0] !== fecha) return;
+    var txt = String(coment[k] || ''), v = /^(OMISION|FALTA|RETARDO|COBERTURA) ([123]) (Operador|Ayudante)$/.exec(txt);
+    if (v) { out.push({tipo: v[1], t: +v[2], pue: v[3], rpe: m[1]}); return; }
+    if (txt === 'FALTA') {
+      var fx = AS_FIJOS.filter(function (x) { return x[0] === m[1]; })[0]; if (!fx) return;
+      for (var t = 1; t <= 3; t++) { var e = _asEsperados(fecha, t); if (e && (_asNorm(e.op) === _asNorm(fx[1]) || _asNorm(e.ay) === _asNorm(fx[1]))) { out.push({tipo: 'FALTA', t: t, pue: fx[2], rpe: m[1]}); return; } }
+    }
   });
   return out;
 }
@@ -503,20 +509,26 @@ function _asOmisiones(fecha, coment) {
    si nadie registró el nocturno, lo dobla la pareja de la tarde del día anterior. */
 function _asAnalizar(fecha, ent, om, entAnt) {
   entAnt = entAnt || [];
-  ent = ent.concat((om || []).map(function (o) { return {t: o.t, pue: o.pue, rpe: o.rpe, omision: true}; }));   // v62: la omisión cuenta como presente
+  om = om || [];
+  ent = ent.concat(om.filter(function (o) { return !o.tipo || o.tipo === 'OMISION'; }).map(function (o) { return {t: o.t, pue: o.pue, rpe: o.rpe, omision: true}; }));   // v62: la omisión cuenta como presente
+  var just = om.filter(function (o) { return o.tipo === 'FALTA' || o.tipo === 'COBERTURA'; });   // v76: sin firma pero justificado por el supervisor
   var dobla = !ent.some(function (e) { return e.t === 1; });
-  var faltan = [], firmas = 0;
+  var faltan = [], firmas = 0, justif = [];
   [1, 2, 3].forEach(function (t) {
     var esp = _asEsperados(fecha, t);
     ['Operador', 'Ayudante'].forEach(function (p) {
       var hay = ent.filter(function (e) { return e.t === t && e.pue === p; }).length;
       if (!hay && t === 1 && dobla) hay = entAnt.filter(function (e) { return e.t === 3 && e.pue === p; }).length;
+      var jj = just.filter(function (o) { return o.t === t && o.pue === p; });
       if (hay) firmas++;
+      else if (jj.length) justif.push(AS_TURNOS[t][0] + ' — ' + p + ': ' + jj.map(function (o) { return (o.tipo === 'FALTA' ? 'falta' : 'cobertura') + ' de ' + _asNomFijo(o.rpe); }).join(', '));
       else faltan.push(AS_TURNOS[t][0] + ' — ' + p + (esp ? ' (le tocaba a ' + (p === 'Operador' ? esp.op : esp.ay) + ')' : ''));
     });
   });
-  return {dobla: dobla, faltan: faltan, firmas: firmas, entAnt: entAnt};
+  return {dobla: dobla, faltan: faltan, firmas: firmas, entAnt: entAnt, just: justif.length, justif: justif};
 }
+
+function _asNomFijo(rpe) { var fx = AS_FIJOS.filter(function (x) { return x[0] === String(rpe).toUpperCase(); })[0]; return fx ? fx[1] : String(rpe); }
 
 /* ================= DIARIO 9:00 ================= */
 function revisarAsistenciaDiaria() {
@@ -577,6 +589,10 @@ function enviarListaSemana(lunes) {
     attachments: [pdf]
   });
 }
+function _asPA(rpe) {   // v76: firmó otro supervisor por ausencia
+  var n = {'9MCVM': 'ING ALEJANDRO I NAVARRO MONTES', '9EW1G': 'ING VICTOR RENDON LIRA'}[rpe];
+  return rpe ? '<span style="font-size:7.5pt">P.A. ' + (n || rpe) + '</span><br>' : '';
+}
 function _asHtmlDia(fecha, ent, a, folios, ext) {
   folios = folios || {}; ext = ext || {};
   var p = fecha.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
@@ -587,7 +603,8 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   dia = dia.replace(/[A-Z][a-z]+/g, function (w) { return nombresDia[w] || w; });
   var usados = {}, filas = '';
   function marcaTxt(rpe) { return String((ext.coment || {})[fecha + '|' + String(rpe || '').toUpperCase()] || ''); }
-  function marca(rpe) { var m = marcaTxt(rpe); return m.indexOf('OMISION') === 0 ? 'OMISION' : m.indexOf('FALTA') >= 0 ? 'FALTA' : (m ? 'RETARDO' : ''); }   // v58 / v62
+  function marca(rpe) { var m = marcaTxt(rpe); return m.indexOf('OMISION') === 0 ? 'OMISION' : m.indexOf('FALTA') === 0 ? 'FALTA' : m.indexOf('RETARDO') === 0 ? 'RETARDO' : m.indexOf('COBERTURA') === 0 ? 'COBERTURA' : ''; }   // v58 / v62 / v76
+  var marcasL = _asOmisiones(fecha, ext.coment);   // v76
   function celdaOmision(rpe) {   // v62: vino a trabajar pero no registró en la plataforma
     var tt = AS_TURNOS[+marcaTxt(rpe).split(' ')[1]] || ['', '', ''];
     return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center;color:#c00;font-weight:bold;font-size:7.5pt">OMISIÓN DE REGISTRO DIGITAL</td><td style="text-align:center">' + tt[2] + '</td><td></td>';
@@ -612,7 +629,14 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
              celda(propia, propia && propia.t, f[0]) + '<td></td></tr>';
     var txtCob = '', celdaCob = '<td></td><td></td><td></td><td></td>';
     var folio = folios[fecha + '|' + nf] || '';   // folio del cambio económico (día D o E) de la persona cubierta
+    var faltaF = marcasL.filter(function (o) { return o.tipo === 'FALTA' && o.rpe === f[0]; })[0];
+    var cobM = faltaF ? marcasL.filter(function (o) { return o.tipo === 'COBERTURA' && o.t === faltaF.t && o.pue === faltaF.pue; })[0] : null;
     if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
+    else if (cobM) {   // v76: cobertura marcada por el supervisor (se quedó el del turno anterior u otro)
+      var tc = AS_TURNOS[cobM.t], fe = ent.concat(a.entAnt || []).filter(function (e) { return String(e.rpe).toUpperCase() === cobM.rpe && e.fir; })[0];
+      txtCob = _asNomFijo(cobM.rpe) + ' (COBERTURA)';
+      celdaCob = '<td style="text-align:center">' + tc[1] + '</td><td style="text-align:center">' + (fe ? '<img src="' + fe.fir + '">' : '') + '</td><td style="text-align:center">' + tc[2] + '</td><td></td>';
+    }
     else if (a.dobla) {
       // nocturno sin registro: la pareja de la tarde dobla turno
       var esp1 = _asEsperados(fecha, 1);
@@ -630,8 +654,10 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   var marcasDia = Object.keys(ext.coment || {}).filter(function (k) { return k.indexOf(fecha + '|') === 0; }).map(function (k) {   // v58
     var r = k.split('|')[1], fx = AS_FIJOS.filter(function (x) { return x[0] === r; })[0];
     var vv = String(ext.coment[k]);
-    if (vv.indexOf('OMISION') === 0) return 'Omisión de registro digital (' + ((AS_TURNOS[+vv.split(' ')[1]] || ['?'])[0]) + '): ' + (fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), r));   // v62
-    return (vv.indexOf('FALTA') >= 0 ? 'Falta' : 'Retardo') + ': ' + (fx ? fx[1] : r);
+    var tn = AS_TURNOS[+vv.split(' ')[1]], tt = tn ? ' (' + tn[0] + ')' : '';
+    if (vv.indexOf('OMISION') === 0) return 'Omisión de registro digital' + tt + ': ' + (fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), r));   // v62
+    if (vv.indexOf('COBERTURA') === 0) return 'Cobertura' + tt + ': ' + (fx ? fx[1] : r);   // v76
+    return (vv.indexOf('FALTA') === 0 ? 'Falta' : 'Retardo') + tt + ': ' + (fx ? fx[1] : r);
   });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
@@ -642,8 +668,8 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     '<tr><th></th><th>HORA</th><th>FIRMA DE ENTRADA</th><th>HORA</th><th>FIRMA DE SALIDA</th><th>Folio de C/E</th></tr>' + filas +
     '<tr><td colspan="6" style="font-size:7.5pt;font-style:italic"><b>OPERADOR Y/O AYUDANTE QUE NO FIRME SU ENTRADA Y SALIDA, EN LA HOJA DE ASISTENCIA Y RELATORIO SERA FALTA.</b></td></tr>' +
     '<tr><td colspan="6" style="height:55px;vertical-align:top"><b>OBSERVACIONES:</b> ' + obs.join(' ') + '</td></tr></table>' +
-    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">' + imgF(ext.reviso) + '______________________________<br><b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
-    '<td style="border:none;text-align:center">' + imgF(ext.vobo) + '______________________________<br><b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
+    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">' + imgF(ext.reviso) + '______________________________<br>' + _asPA(ext.revisoPA) + '<b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
+    '<td style="border:none;text-align:center">' + imgF(ext.vobo) + '______________________________<br>' + _asPA(ext.voboPA) + '<b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
 }
 
 /* ============================================================================
@@ -720,11 +746,16 @@ function _lisFirmar(h, a, usr) {
   Object.keys(a.coment || {}).forEach(function (d) {
     var t = String((a.coment || {})[d] || '').trim().slice(0, 300);
     var m = d.split('|');   // v58: "fecha|RPE" = FALTA / RETARDO
-    if (m.length === 2) { if (validas[m[0]] && /^[A-Z0-9]{4,8}$/.test(m[1]) && (t === 'FALTA' || t === 'RETARDO' || /^OMISION [123] (Operador|Ayudante)$/.test(t))) com[d] = t; return; }   // v62: omisión digital
+    if (m.length === 2) { if (validas[m[0]] && /^[A-Z0-9]{4,8}$/.test(m[1]) && (t === 'FALTA' || t === 'RETARDO' || /^(OMISION|FALTA|RETARDO|COBERTURA) [123] (Operador|Ayudante)$/.test(t))) com[d] = t; return; }   // v62: omisión digital
     if (validas[d] && t) com[d] = t;
   });
   var row = [a.lunes, rol, sup[1], String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), ''];
   if (fila) h.getRange(fila, 1, 1, row.length).setValues([row]); else h.appendRow(row);
+  if (a.op === 'PA') {   // v76: firma también la casilla del otro supervisor (por ausencia), si él no ha firmado
+    var otro = rol === 'REVISO' ? 'VOBO' : 'REVISO', ya = false;
+    for (var j = 1; j < v.length; j++) { if (String(v[j][0]) === a.lunes && String(v[j][1]) === otro) ya = true; }
+    if (!ya) h.appendRow([a.lunes, otro, sup[1] + ' (P.A.)', String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), '']);
+  }
   return true;
 }
 /* Semanas con REVISO y VOBO que aún no se han enviado: PDF + Drive + correo */
@@ -733,7 +764,7 @@ function _lisEnviarPendientes(ss, h) {
   for (var i = 1; i < v.length; i++) {
     var l = String(v[i][0]); if (!l) continue;
     por[l] = por[l] || {};
-    por[l][String(v[i][1])] = {fila: i + 1, firma: String(v[i][4]), coment: _lisJson(v[i][6]), enviada: v[i][7]};
+    por[l][String(v[i][1])] = {fila: i + 1, firma: String(v[i][4]), coment: _lisJson(v[i][6]), enviada: v[i][7], rpe: String(v[i][3]).toUpperCase()};
   }
   Object.keys(por).sort().forEach(function (l) {
     var w = por[l];
@@ -743,7 +774,8 @@ function _lisEnviarPendientes(ss, h) {
   return hubo;
 }
 function _lisEnviar(h, lunes, w) {
-  var arm = _asArmarSemana(lunes, {reviso: w.REVISO.firma, vobo: w.VOBO.firma, coment: _lisMezclar(w.REVISO.coment, w.VOBO.coment)});
+  var arm = _asArmarSemana(lunes, {reviso: w.REVISO.firma, vobo: w.VOBO.firma, coment: _lisMezclar(w.REVISO.coment, w.VOBO.coment),
+    revisoPA: w.REVISO.rpe && w.REVISO.rpe !== '9MCVM' ? w.REVISO.rpe : '', voboPA: w.VOBO.rpe && w.VOBO.rpe !== '9EW1G' ? w.VOBO.rpe : ''});   // v76
   var fin = _asMasDias(lunes, 6), p = lunes.split('-');
   var pdf = Utilities.newBlob(arm.html, 'text/html', 'lista.html').getAs('application/pdf')
     .setName('Lista de asistencia HUI firmada ' + lunes + ' a ' + fin + '.pdf');
@@ -774,7 +806,7 @@ function _lisConstruirJson(ss, ahoraMs) {
       var f = _asMasDias(lunes, d);
       if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
       var entD = _asEntradasDia(f, datos), an = _asAnalizar(f, entD, _asOmisiones(f, comW), _asEntradasDia(_asMasDias(f, -1), datos));
-      dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan,   // v59: quién ya registró (sin firmas ni horas) para verlo en cualquier equipo
+      dias.push({fecha: f, firmas: an.firmas, faltan: an.faltan, just: an.just, justif: an.justif,   // v76   // v59: quién ya registró (sin firmas ni horas) para verlo en cualquier equipo
         reg: entD.map(function (e) { return {t: e.t, pue: e.pue, rpe: String(e.rpe), nom: String(e.nom), cubre: String(e.cubre || ''), tipo: String(e.tipo || '')}; })});
     }
     var q = function (r) { return r ? {nom: String(r[2]), ts: String(r[5])} : null; };
