@@ -628,17 +628,23 @@ function cbFechaCelda(x) {
   return s.slice(0, 10);
 }
 /* ¿entró `rpe` el día `fecha` en el turno `t`, cubriendo a `nomCubierto` (o sin anotar a quién)? */
-function cbEntro(asis, fecha, t, rpe, nomCubierto) {
-  var turno = AS_TURNOS[+t][0], n = _asNorm(nomCubierto), r1 = String(rpe).toUpperCase(), F = cbFechaCelda(fecha);
+/* v74: ¿la persona (rpe) trabajó el turno t del día "fecha"?
+   - Basta su registro en ese día y turno (ya no se exige el texto «Cubre a»: con puestos temporales el rol que cubre
+     puede estar a nombre de otro, p. ej. Mario trae el rol de Tijerina).
+   - Nocturno (turno 1 del día X = 23:00 del día anterior a 07:00): también cuenta su registro en el VESPERTINO del día
+     anterior, porque quien dobla turno se registra una sola vez a las 15:00 y se sigue de largo. */
+function cbEntro(asis, fecha, t, rpe) {
+  var turno = AS_TURNOS[+t][0], r1 = String(rpe).toUpperCase(), F = cbFechaCelda(fecha), Fant = _asMasDias(F, -1);
   for (var k = 1; k < asis.length; k++) {
-    var r = asis[k];
-    if (cbFechaCelda(r[0]) !== F || r[1] !== turno || String(r[5]).toUpperCase() !== r1) continue;
-    if (!r[9] || _asNorm(r[9]) === n) return true;
+    var r = asis[k], fr = cbFechaCelda(r[0]);
+    if (String(r[5]).toUpperCase() !== r1) continue;
+    if (fr === F && r[1] === turno) return true;
+    if (+t === 1 && fr === Fant && r[1] === AS_TURNOS[3][0]) return true;
   }
   return false;
 }
-function cbEntroPagando(asis, c) { return cbEntro(asis, c.E, c.tB, c.rpeA, c.B); }     // A trabaja el turno de B el día E
-function cbEntroCubriendo(asis, c) { return cbEntro(asis, c.D, c.tA, c.rpeB, c.A); }   // v61.3: B trabaja el turno de A el día D
+function cbEntroPagando(asis, c) { return cbEntro(asis, c.E, c.tB, c.rpeA); }     // A trabaja el turno de B el día E
+function cbEntroCubriendo(asis, c) { return cbEntro(asis, c.D, c.tA, c.rpeB); }   // v61.3: B trabaja el turno de A el día D
 function cbRevisarPagos(ctx, hoyIso) {
   var hoy = hoyIso || _asF(new Date()), cand = [];
   for (var i = 1; i < ctx.v.length; i++) {
