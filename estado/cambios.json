@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T04:06:42.060Z",
+ "generado": "2026-12-14T14:19:11.050Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -220,8 +220,8 @@
   },
   {
    "id": "Cmxmcxs9nq245b",
-   "folio": "",
-   "estado": "Pendiente autorización",
+   "folio": "0008",
+   "estado": "Autorizado",
    "creado": "2026-12-13T21:30:14.746Z",
    "vence": "2026-12-14T21:30:14.746Z",
    "D": "2026-12-17",
@@ -234,8 +234,8 @@
    "nB": 3,
    "B": "Erick Hernández Zúñiga",
    "rpeB": "GE8LJ",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-14T14:09:56.682Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
@@ -252,9 +252,9 @@
   {
    "id": "Cmxmk1xs7ly4kf",
    "folio": "",
-   "estado": "Pendiente supervisor",
+   "estado": "Pendiente compañero",
    "creado": "2026-12-14T00:49:25.829Z",
-   "vence": "2026-12-18T21:00:00.000Z",
+   "vence": "2026-12-15T14:09:56.682Z",
    "D": "2026-12-18",
    "tA": 3,
    "nA": 4,
@@ -265,8 +265,8 @@
    "nB": 4,
    "B": "Efraim Gilberto Garza Elguezabal",
    "rpeB": "9MCML",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-14T14:09:56.682Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
