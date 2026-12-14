@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T14:55:42.826Z",
+ "generado": "2026-12-14T22:39:14.216Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -297,6 +297,14 @@
        "nom": "Miguel Fraga Soto",
        "cubre": "",
        "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "GE8LJ",
+       "nom": "Erick Hernández Zúñiga",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
       }
      ]
     },
