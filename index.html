@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v77</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v78</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v77">
+    <input type="hidden" name="_app_version" value="v78">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v77", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v78", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3978,7 +3978,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v77";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v78";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4474,6 +4474,7 @@ function supConfirmar(){
 /* ---------- 📋 Listas de asistencia (3B) ----------
    Lee estado/listas.json (jsDelivr). Escribe con Web3Forms: asunto LISTA_HUI, marcador LIST64[...]FIN, acción firmarLista. */
 var LIS_URL = "https://cdn.jsdelivr.net/gh/CfeZtmotSE/Lectura-de-campo-HUI-HUO-LCM@main/estado/listas.json";
+var LIS_INICIO = "2026-12-07";   // v78: primera semana que se firma; las anteriores solo se consultan
 var LIS_CLAVE = "listasFirmasHUI_v1", LIS_ROL = {"9MCVM": "reviso", "9EW1G": "vobo"};
 var lisPub = {generado: "", semanas: []}, lisAcc = [], lisEnviando = false, supLunes = "";
 function _lisLeer(){ try{ var t = localStorage.getItem(LIS_CLAVE); lisAcc = t ? JSON.parse(t) : []; }catch(e){ lisAcc = []; } }
@@ -4502,7 +4503,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v77";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v78";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4525,6 +4526,7 @@ function lisSemanas(){
 }
 function lisEstadoTxt(s){
   if(s.enviada) return "Enviada ✔";
+  if(s.lunes < LIS_INICIO) return "No se firma (antes del arranque del sistema)";   // v78
   var t = []; if(s.reviso) t.push("Revisó ✔"); if(s.vobo) t.push("VoBo ✔");
   return t.length ? t.join(" · ") : "Sin firmar";
 }
@@ -4632,7 +4634,7 @@ function supSemAbrir(l){
   if(!s || !supUser) return;
   if(box.style.display !== "none" && supLunes === l){ box.style.display = "none"; supListasPintar(); return; }   // v50: Abrir otra vez = cerrar
   supLunes = l;
-  var rol = LIS_ROL[supUser.rpe], mio = s[rol], bloq = !!s.enviada;
+  var rol = LIS_ROL[supUser.rpe], mio = s[rol], bloq = !!s.enviada || s.lunes < LIS_INICIO, antes = !s.enviada && s.lunes < LIS_INICIO;
   var h = '<div style="border:1px solid var(--line); border-radius:6px; padding:12px;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br><span class='as-nota'>" + lisEstadoTxt(s) + "</span>";
   s.dias.forEach(function(d){
     h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : '<span id="supDiaEst_' + d.fecha + '"></span>');   // v76: se llena con _supDiaEst
@@ -4644,7 +4646,7 @@ function supSemAbrir(l){
       '<button class="as-btn sec" style="padding:5px 10px;" onclick="supMarAgregar(\'' + d.fecha + '\')">+ Marcar</button></div>');
     h += "</div>";
   });
-  h += bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
+  h += antes ? '<p class="as-nota">Semana anterior al arranque del sistema: no se firma, solo se consulta.</p>' : bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
     : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="as-btn sec" onclick="supBorrGuardar(1)">💾 Guardar comentarios</button><button class="as-btn sec" onclick="supBorrBorrar()">🗑 Borrar borrador</button></div>' +
       '<div id="supBorrNota" class="as-nota" style="margin-top:6px;">Las marcas y comentarios se guardan en este equipo (sin enviar correo). Se registran en el sistema al firmar la lista.</div><div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
   box.innerHTML = h + "</div>"; box.style.display = "block";
@@ -4868,7 +4870,7 @@ function supHoyPintar(){
   var n = supPendientes().length;
   var pend = supPendientes();
   if(n) it.push({c: "#b91c1c", n: n, t: "Cambios esperando tu firma", go: function(){ supIr("supSecPend"); _supResaltar(pend.map(function(c){ return "supI_" + c.id; })); }});
-  var sl = lisSemanas().filter(function(w){ return !w.enviada && w.dias && w.dias[6] && w.dias[6].fecha < hoy && w.lunes >= _sumarDias(_cbSemana(hoy), -14); });   // solo las 2 semanas anteriores
+  var sl = lisSemanas().filter(function(w){ return !w.enviada && w.lunes >= LIS_INICIO && w.dias && w.dias[6] && w.dias[6].fecha < hoy && w.lunes >= _sumarDias(_cbSemana(hoy), -14); });   // solo las 2 semanas anteriores
   if(sl.length) it.push({c: "#b91c1c", n: sl.length, t: "Lista" + (sl.length > 1 ? "s" : "") + " de semana terminada sin enviar (" + sl.map(function(w){ return _cbDiaTxt(w.lunes); }).join(", ") + ")", go: function(){ sl.forEach(function(w){ supLisExtra[w.lunes] = 1; }); supIr("supSecLis"); supListasPintar(); _supResaltar(sl.map(function(w){ return "supSem_" + w.lunes; })); }});
   var foco = function(t, arr){ return function(){ supFocoPon(t, arr.map(function(c){ return c.id; })); supIr("supSecInc", "cam", 1); var e = document.getElementById("supIncCamH"); if(e) setTimeout(function(){ e.scrollIntoView({behavior: "smooth", block: "start"}); }, 80); }; };
   var vencA = aut.filter(function(c){ return String(c.E).slice(0, 10) < hoy && c.pago !== "Pagado"; }), vencP = vencA.length;
