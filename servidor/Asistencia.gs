@@ -693,6 +693,7 @@ function _lisLunesOk(l) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(l || ''));
   return !!m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() === 1;
 }
+function _lisL(x) { return x instanceof Date ? _asF(x) : String(x || ''); }   // v76: la hoja a veces convierte el lunes en fecha
 function _lisJson(x) { try { var o = JSON.parse(String(x || '{}')); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 /* Une los comentarios de los dos supervisores por día: sin repetir (si uno contiene al otro queda el más largo) */
 function _lisMezclar(c1, c2) {
@@ -736,7 +737,7 @@ function _lisFirmar(h, a, usr) {
   if (isNaN(ts)) return 'fecha de firma inválida';
   var v = h.getDataRange().getValues(), fila = 0;
   for (var i = 1; i < v.length; i++) {
-    if (String(v[i][0]) !== a.lunes) continue;
+    if (_lisL(v[i][0]) !== a.lunes) continue;
     if (v[i][7]) return 'la semana ya se envió (bloqueada)';
     if (String(v[i][1]) === rol) fila = i + 1;
   }
@@ -753,7 +754,7 @@ function _lisFirmar(h, a, usr) {
   if (fila) h.getRange(fila, 1, 1, row.length).setValues([row]); else h.appendRow(row);
   if (a.op === 'PA') {   // v76: firma también la casilla del otro supervisor (por ausencia), si él no ha firmado
     var otro = rol === 'REVISO' ? 'VOBO' : 'REVISO', ya = false;
-    for (var j = 1; j < v.length; j++) { if (String(v[j][0]) === a.lunes && String(v[j][1]) === otro) ya = true; }
+    for (var j = 1; j < v.length; j++) { if (_lisL(v[j][0]) === a.lunes && String(v[j][1]) === otro) ya = true; }
     if (!ya) h.appendRow([a.lunes, otro, sup[1] + ' (P.A.)', String(a.rpe).toUpperCase(), a.firma, a.ts, JSON.stringify(com), '']);
   }
   return true;
@@ -762,7 +763,7 @@ function _lisFirmar(h, a, usr) {
 function _lisEnviarPendientes(ss, h) {
   var v = h.getDataRange().getValues(), por = {}, hubo = false;
   for (var i = 1; i < v.length; i++) {
-    var l = String(v[i][0]); if (!l) continue;
+    var l = _lisL(v[i][0]); if (!l) continue;
     por[l] = por[l] || {};
     por[l][String(v[i][1])] = {fila: i + 1, firma: String(v[i][4]), coment: _lisJson(v[i][6]), enviada: v[i][7], rpe: String(v[i][3]).toUpperCase()};
   }
@@ -800,7 +801,7 @@ function _lisConstruirJson(ss, ahoraMs) {
   var lunesEsta = _asMasDias(hoy, dow === 0 ? -6 : 1 - dow), semanas = [];
   for (var k = 0; k < 12; k++) {
     var lunes = _asMasDias(lunesEsta, -7 * k), dias = [], rows = {};
-    for (var j = 1; j < L.length; j++) { if (String(L[j][0]) === lunes) rows[String(L[j][1])] = L[j]; }
+    for (var j = 1; j < L.length; j++) { if (_lisL(L[j][0]) === lunes) rows[String(L[j][1])] = L[j]; }
     var comW = _lisMezclar(rows.REVISO ? _lisJson(rows.REVISO[6]) : {}, rows.VOBO ? _lisJson(rows.VOBO[6]) : {});   // v62
     for (var d = 0; d < 7; d++) {
       var f = _asMasDias(lunes, d);
@@ -861,7 +862,7 @@ function vistaPreviaLista(lunes) {
   var ext = {}, h = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA_LIS);
   if (h) {
     var v = h.getDataRange().getValues(), w = {};
-    for (var i = 1; i < v.length; i++) if (String(v[i][0]) === lunes) w[String(v[i][1])] = {firma: String(v[i][4]), coment: _lisJson(v[i][6])};
+    for (var i = 1; i < v.length; i++) if (_lisL(v[i][0]) === lunes) w[String(v[i][1])] = {firma: String(v[i][4]), coment: _lisJson(v[i][6])};
     ext = {reviso: w.REVISO ? w.REVISO.firma : '', vobo: w.VOBO ? w.VOBO.firma : '',
            coment: _lisMezclar(w.REVISO ? w.REVISO.coment : {}, w.VOBO ? w.VOBO.coment : {})};
   }
