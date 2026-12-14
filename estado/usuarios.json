@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-11T15:09:11.723Z",
+ "generado": "2026-12-14T12:29:13.041Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -32,7 +32,10 @@
    "rpe": "9MCTE",
    "nom": "Alan Zuñiga Castillo",
    "pue": "Ayudante",
-   "rol": "operador"
+   "rol": "operador",
+   "salt": "3bf9600642524b6ab0abf60ffe95a1ad",
+   "hash": "cc38cae6ffd67445a05e6c2828fc5e72d350784e682fafc90b26f2e3f2e63885",
+   "it": 20000
   },
   {
    "rpe": "9B1TP",
