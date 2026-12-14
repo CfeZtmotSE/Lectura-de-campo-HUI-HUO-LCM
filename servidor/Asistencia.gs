@@ -510,9 +510,10 @@ function _asOmisiones(fecha, coment) {
 function _asAnalizar(fecha, ent, om, entAnt) {
   entAnt = entAnt || [];
   om = om || [];
+  var doblaReal = !ent.some(function (e) { return e.t === 1; });   // v76: el doble turno se decide con registros reales (no con omisiones)
   ent = ent.concat(om.filter(function (o) { return !o.tipo || o.tipo === 'OMISION'; }).map(function (o) { return {t: o.t, pue: o.pue, rpe: o.rpe, omision: true}; }));   // v62: la omisión cuenta como presente
   var just = om.filter(function (o) { return o.tipo === 'FALTA' || o.tipo === 'COBERTURA'; });   // v76: sin firma pero justificado por el supervisor
-  var dobla = !ent.some(function (e) { return e.t === 1; });
+  var dobla = doblaReal;
   var faltan = [], firmas = 0, justif = [];
   [1, 2, 3].forEach(function (t) {
     var esp = _asEsperados(fecha, t);
