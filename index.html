@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v74</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v75</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v74">
+    <input type="hidden" name="_app_version" value="v75">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v74", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v75", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3978,7 +3978,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v74";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v75";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4497,7 +4497,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v74";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v75";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4536,7 +4536,7 @@ function supListasPintar(){
         '<button class="as-btn sec" style="padding:6px 12px;" onclick="supLisVer=\'todas\';supListasPintar()">Ver todas (' + sem.length + ")</button>" : "")) + "</div>";
   el.innerHTML = sem.length ? barra + vis.map(function(s){
     var tag = s.lunes === hoyL ? ' <span class="as-info">(semana en curso)</span>' : s.lunes === antL ? ' <span class="as-falta">(semana anterior · para firmar)</span>' : "";
-    return '<div class="sup-item" id="supSem_' + s.lunes + '"' + (box.style.display !== "none" && supLunes === s.lunes ? ' style="outline:2px solid var(--accent2);"' : "") + '><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b>" + tag + "<br>" + lisEstadoTxt(s) +
+    return '<div class="sup-item" id="supSem_' + s.lunes + '"' + (box.style.display !== "none" && supLunes === s.lunes ? ' style="outline:2px solid var(--accent2);"' : "") + '><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b>" + tag + "<br>" + lisEstadoTxt(s) + (!s.enviada && _supBorrHay(s.lunes) ? ' · <span class="as-info">📝 con borrador guardado</span>' : "") +
       ((s.reviso && s.reviso.local) || (s.vobo && s.vobo.local) ? ' <span class="as-nota">(aún sin publicar)</span>' : "") + '</div>' +
       '<button class="as-btn sec" style="padding:6px 12px;" onclick="supSemAbrir(\'' + s.lunes + '\')">Abrir</button></div>';
   }).join("") : '<p class="as-nota">Aún no se ha cargado la lista de semanas (revisa la conexión).</p>';
@@ -4564,13 +4564,22 @@ function supMarAgregar(f){
 function supMarQuitar(f, p){ if(supMarcas[f]) delete supMarcas[f][p]; supMarPintar(f); supBorrGuardar(); }
 /* v74: borrador automático de marcas y comentarios (antes se perdían si no se firmaba la lista) */
 function _supBorrKey(l){ return "supBorr_" + (supUser ? supUser.rpe : "") + "_" + l; }
-function supBorrGuardar(){
+function supBorrBorrar(){
+  if(!supLunes || supMarBloq) return;
+  if(!confirm("¿Borrar las marcas y comentarios guardados en este equipo para esta semana?\n\n(Lo que ya está firmado en el sistema no se borra.)")) return;
+  try { localStorage.removeItem(_supBorrKey(supLunes)); } catch(e){}
+  var l = supLunes; supSemAbrir(l); supSemAbrir(l);   // cerrar y volver a abrir sin el borrador
+  var n = document.getElementById("supBorrNota"); if(n){ n.className = "as-ok"; n.textContent = "🗑 Borrador eliminado."; }
+}
+function _supBorrHay(l){ try { return !!localStorage.getItem(_supBorrKey(l)); } catch(e){ return false; } }
+function supBorrGuardar(manual){
   if(!supLunes || supMarBloq) return;
   var s = lisSemanas().filter(function(x){ return x.lunes === supLunes; })[0]; if(!s) return;
   var com = {}; s.dias.forEach(function(d){ var e = document.getElementById("supCom_" + d.fecha); if(e) com[d.fecha] = e.value; });
   try { localStorage.setItem(_supBorrKey(supLunes), JSON.stringify({m: supMarcas, c: com, ts: Date.now()})); } catch(e){ return; }
   var n = document.getElementById("supBorrNota"), h = new Date();
-  if(n) n.textContent = "💾 Borrador guardado en este equipo (" + ("0" + h.getHours()).slice(-2) + ":" + ("0" + h.getMinutes()).slice(-2) + "). Las marcas se registran en el sistema hasta que firmes la lista.";
+  if(n){ n.className = "as-ok"; n.textContent = "✔ Guardado en este equipo a las " + ("0" + h.getHours()).slice(-2) + ":" + ("0" + h.getMinutes()).slice(-2) + ". Se registra en el sistema al firmar la lista."; }
+  if(manual){ supListasPintar(); }
 }
 function supMarPintar(f){
   var el = document.getElementById("supMar_" + f); if(!el) return;
@@ -4601,7 +4610,8 @@ function supSemAbrir(l){
     h += "</div>";
   });
   h += bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
-    : '<div id="supBorrNota" class="as-nota" style="margin-top:10px;">Las marcas y comentarios se guardan como borrador en este equipo; se registran en el sistema al firmar la lista.</div><div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
+    : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="as-btn sec" onclick="supBorrGuardar(1)">💾 Guardar comentarios</button><button class="as-btn sec" onclick="supBorrBorrar()">🗑 Borrar borrador</button></div>' +
+      '<div id="supBorrNota" class="as-nota" style="margin-top:6px;">Las marcas y comentarios se guardan en este equipo (sin enviar correo). Se registran en el sistema al firmar la lista.</div><div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
   box.innerHTML = h + "</div>"; box.style.display = "block";
   s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
   supMarcas = {}; supMarBloq = bloq;
@@ -4611,7 +4621,7 @@ function supSemAbrir(l){
     if(bo){
       Object.keys(bo.m || {}).forEach(function(f){ Object.keys(bo.m[f] || {}).forEach(function(p){ (supMarcas[f] = supMarcas[f] || {})[p] = bo.m[f][p]; }); });
       Object.keys(bo.c || {}).forEach(function(f){ var t = document.getElementById("supCom_" + f); if(t && String(bo.c[f]).trim()) t.value = bo.c[f]; });
-      var bn = document.getElementById("supBorrNota"); if(bn) bn.textContent = "💾 Se recuperó tu borrador de este equipo. Las marcas se registran en el sistema hasta que firmes la lista.";
+      var bn = document.getElementById("supBorrNota"), bt = bo.ts ? new Date(bo.ts) : null; if(bn){ bn.className = "as-ok"; bn.textContent = "✔ Borrador guardado en este equipo" + (bt ? " (" + _f(bt) + " " + ("0" + bt.getHours()).slice(-2) + ":" + ("0" + bt.getMinutes()).slice(-2) + ")" : "") + ". Se registra en el sistema al firmar la lista."; }
     }
   }
   s.dias.forEach(function(d){ supMarPintar(d.fecha); });
