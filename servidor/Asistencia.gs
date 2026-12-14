@@ -631,7 +631,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var txtCob = '', celdaCob = '<td></td><td></td><td></td><td></td>';
     var folio = folios[fecha + '|' + nf] || '';   // folio del cambio económico (día D o E) de la persona cubierta
     var faltaF = marcasL.filter(function (o) { return o.tipo === 'FALTA' && o.rpe === f[0]; })[0];
-    var cobM = faltaF ? marcasL.filter(function (o) { return o.tipo === 'COBERTURA' && o.t === faltaF.t && o.pue === faltaF.pue; })[0] : null;
+    var cobM = false && faltaF ? marcasL.filter(function (o) { return o.tipo === 'COBERTURA' && o.t === faltaF.t && o.pue === faltaF.pue; })[0] : null;
     if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
     else if (cobM) {   // v76: cobertura marcada por el supervisor (se quedó el del turno anterior u otro)
       var tc = AS_TURNOS[cobM.t], fe = ent.concat(a.entAnt || []).filter(function (e) { return String(e.rpe).toUpperCase() === cobM.rpe && e.fir; })[0];
@@ -657,9 +657,10 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var vv = String(ext.coment[k]);
     var tn = AS_TURNOS[+vv.split(' ')[1]], tt = tn ? ' (' + tn[0] + ')' : '';
     if (vv.indexOf('OMISION') === 0) return 'Omisión de registro digital' + tt + ': ' + (fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), r));   // v62
-    if (vv.indexOf('COBERTURA') === 0) return 'Cobertura' + tt + ': ' + (fx ? fx[1] : r);   // v76
-    return (vv.indexOf('FALTA') === 0 ? 'Falta' : 'Retardo') + tt + ': ' + (fx ? fx[1] : r);
+    if (vv.indexOf('COBERTURA') === 0 || vv.indexOf('FALTA') === 0) return '';   // v77: la falta y la cobertura solo se marcan en su renglón, sin texto en observaciones
+    return 'Retardo' + tt + ': ' + (fx ? fx[1] : r);
   });
+  marcasDia = marcasDia.filter(function (x) { return x; });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
   var imgF = function (x) { return x ? '<div style="height:36px"><img src="' + x + '" style="height:34px"></div>' : ''; };

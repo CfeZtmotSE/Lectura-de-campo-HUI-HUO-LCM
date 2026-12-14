@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v76</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v77</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v76">
+    <input type="hidden" name="_app_version" value="v77">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v76", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v77", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3978,7 +3978,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v76";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v77";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4502,7 +4502,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v76";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v77";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4572,24 +4572,23 @@ function supMarTurnoRol(f){
   for(var t = 1; t <= 3; t++){ var e = asEsperados(f, t); if(e && (_norm(e.op) === n || _norm(e.ay) === n)){ document.getElementById("supMarN_" + f).value = String(t); return; } }
 }
 function supMarAgregar(f){
-  var p = document.getElementById("supMarP_" + f).value, tipo = document.getElementById("supMarT_" + f).value, t = document.getElementById("supMarN_" + f).value, c = document.getElementById("supMarC_" + f).value;
+  var p = document.getElementById("supMarP_" + f).value, tipo = document.getElementById("supMarT_" + f).value, t = document.getElementById("supMarN_" + f).value;
   if(!p) return;
   var u = _asUsuario(p), pue = u ? asPue(u, f) : "Operador";
   (supMarcas[f] = supMarcas[f] || {})[p] = tipo + " " + t + " " + pue;
-  if(tipo === "FALTA" && c && c !== p) supMarcas[f][c] = "COBERTURA " + t + " " + pue;   // quien se quedó a cubrir ese lugar
   supMarPintar(f); supBorrGuardar();
 }
 function _supDiaEst(f){
   var d = supDias[f]; if(!d || d.futuro) return "";
   var m = supMarcas[f] || {}, falt = [], just = (d.justif || []).slice();
   (d.faltan || []).forEach(function(x){
-    var tn = x.split(" — ")[0], pu = /— (Operador|Ayudante)/.exec(x), t = tn === "Nocturno" ? 1 : tn === "Matutino" ? 2 : 3, ok = "";
+    var tn = x.split(" — ")[0], pu = /— (Operador|Ayudante)/.exec(x), t = tn === "Nocturno" ? 1 : tn === "Matutino" ? 2 : 3, ok = "", quien = "";
     Object.keys(m).forEach(function(p){
       var q = _supMarParse(m[p]);
-      if(!ok && pu && (q.tipo === "FALTA" || q.tipo === "COBERTURA" || q.tipo === "OMISION") && q.t === t && q.pue === pu[1]) ok = q.tipo;
-      if(!ok && q.tipo === "FALTA" && !q.t){ var u = _asUsuario(p); if(u && x.indexOf(u.nom) >= 0) ok = "FALTA"; }
+      if(!ok && pu && (q.tipo === "FALTA" || q.tipo === "COBERTURA" || q.tipo === "OMISION") && q.t === t && q.pue === pu[1]){ ok = q.tipo; quien = p; }
+      if(!ok && q.tipo === "FALTA" && !q.t){ var u = _asUsuario(p); if(u && x.indexOf(u.nom) >= 0){ ok = "FALTA"; quien = p; } }
     });
-    if(ok) just.push(x.replace(/ \(le tocaba a [^)]*\)/, "") + ": " + (ok === "FALTA" ? "falta" : ok === "COBERTURA" ? "cobertura" : "omisión digital"));
+    if(ok) just.push(x.replace(/ \(le tocaba a [^)]*\)/, "") + ": " + (ok === "FALTA" ? "falta" : ok === "COBERTURA" ? "cobertura" : "omisión digital") + (_asUsuario(quien) ? " de " + _asUsuario(quien).nom : ""));
     else falt.push(x);
   });
   return (falt.length ? "<b>" + (6 - falt.length) + "/6</b> completas" : '<b class="as-ok">✔ 6/6 completo</b>') + " (" + d.firmas + " con firma" + (just.length ? ", " + just.length + " justificada" + (just.length > 1 ? "s" : "") : "") + ")" +
@@ -4640,9 +4639,8 @@ function supSemAbrir(l){
     if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : ' oninput="supBorrGuardar()"') + "></textarea>";
     if(!d.futuro) h += '<div id="supMar_' + d.fecha + '" style="margin-top:4px;"></div>' + (bloq ? "" :   /* v58: falta / retardo por persona */
       '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><select id="supMarP_' + d.fecha + '" onchange="supMarTurnoRol(\'' + d.fecha + '\')" style="flex:2;min-width:160px;">' + _supMarOpc() + '</select>' +
-      '<select id="supMarT_' + d.fecha + '" onchange="supMarTipo(\'' + d.fecha + '\')" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option><option value="OMISION">Omisión digital</option><option value="COBERTURA">Cobertura (cubrió el turno)</option></select>' +
+      '<select id="supMarT_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option><option value="OMISION">Omisión digital</option></select>' +
       '<select id="supMarN_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="1">T1 Nocturno</option><option value="2">T2 Matutino</option><option value="3">T3 Vespertino</option></select>' +
-      '<select id="supMarC_' + d.fecha + '" style="flex:2;min-width:160px;"><option value="">Lo cubrió: nadie / no aplica</option>' + _supMarOpc().replace(/<option value="">[^<]*<\/option>/, "").replace(/">/g, '">Lo cubrió: ') + "</select>" +
       '<button class="as-btn sec" style="padding:5px 10px;" onclick="supMarAgregar(\'' + d.fecha + '\')">+ Marcar</button></div>');
     h += "</div>";
   });
