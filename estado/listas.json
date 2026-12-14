@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T14:54:36.909Z",
+ "generado": "2026-12-14T14:55:42.826Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -64,10 +64,8 @@
    "dias": [
     {
      "fecha": "2026-12-07",
-     "firmas": 5,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)"
-     ],
+     "firmas": 6,
+     "faltan": [],
      "just": 0,
      "justif": [],
      "reg": [
