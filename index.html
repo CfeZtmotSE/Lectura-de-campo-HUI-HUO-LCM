@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v73</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v74</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v73">
+    <input type="hidden" name="_app_version" value="v74">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3441,7 +3441,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v73", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v74", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3978,7 +3978,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v73";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v74";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4045,6 +4045,7 @@ setTimeout(cbEnviarPendientes, 5000);
   #tabSupervisor label, #supModal label{display:block; margin:10px 0 4px; font-size:.85rem; color:var(--muted);}
   #tabSupervisor select, #tabSupervisor input[type=password], #tabSupervisor input[type=text], #supModal input[type=password], #supModal textarea, #tabSupervisor textarea{width:100%; padding:10px; font-size:1rem; border-radius:5px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-family:inherit;}
   #supFirma{width:100%; height:160px; background:#fff; border-radius:5px; touch-action:none; display:block;}
+  .sup-foco{outline:3px solid #d97706 !important; background:rgba(217,119,6,.16) !important;}   /* v74 */
   .sup-item{display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:8px; font-size:.88rem; line-height:1.45;}
   .sup-item input[type=checkbox]{width:22px; height:22px; margin-top:2px; flex:none;}
   .sup-det{display:none; margin-top:6px; padding:8px; border:1px dashed var(--line); border-radius:5px;}
@@ -4107,9 +4108,9 @@ setTimeout(cbEnviarPendientes, 5000);
     <details class="sup-sec" id="supSecInc" ontoggle="if(this.open) supIncPintar()"><summary>📋 Incidencias del personal</summary>   <!-- v60 -->
     <div class="as-nota">Vacaciones, coberturas de puesto, faltas, retardos y cambios. Solo supervisores.</div>
     <div class="cb-filtros" style="margin-top:6px;">
-      <select id="supIncPer" onchange="supIncPintar()"></select>
-      <select id="supIncVer" onchange="supIncPintar()"><option value="todo">Todo</option><option value="vac">Vacaciones y coberturas</option><option value="fal">Faltas, retardos y omisiones</option><option value="cam">Cambios</option></select>
-      <select id="supIncEst" onchange="supIncPintar()"><option value="">Cambios: todos los estados</option><option value="Autorizado">Autorizados</option><option value="Pendiente">Pendientes</option><option value="Rechazado">Rechazados</option><option value="Cancelado">Cancelados</option></select>
+      <select id="supIncPer" onchange="supFoco=null;supIncPintar()"></select>
+      <select id="supIncVer" onchange="supFoco=null;supIncPintar()"><option value="todo">Todo</option><option value="vac">Vacaciones y coberturas</option><option value="fal">Faltas, retardos y omisiones</option><option value="cam">Cambios</option></select>
+      <select id="supIncEst" onchange="supFoco=null;supIncPintar()"><option value="">Cambios: todos los estados</option><option value="Autorizado">Autorizados</option><option value="Pendiente">Pendientes</option><option value="Rechazado">Rechazados</option><option value="Cancelado">Cancelados</option></select>
     </div>
     <div id="supInc"></div>
     </details>
@@ -4288,7 +4289,7 @@ function supPintar(){
   var lis = supPendientes(), vivos = {}; lis.forEach(function(c){ vivos[c.id] = 1; });
   Object.keys(supSel).forEach(function(k){ if(!vivos[k]) delete supSel[k]; });
   document.getElementById("supLista").innerHTML = lis.length ? lis.map(function(c){
-    return '<div class="sup-item"><input type="checkbox" id="supC_' + c.id + '"' + (supSel[c.id] ? " checked" : "") + ' onchange="supMarcar(\'' + c.id + '\',this.checked)">' +
+    return '<div class="sup-item" id="supI_' + c.id + '"><input type="checkbox" id="supC_' + c.id + '"' + (supSel[c.id] ? " checked" : "") + ' onchange="supMarcar(\'' + c.id + '\',this.checked)">' +
       '<div style="flex:1;"><b>' + c.A + "</b> ↔ <b>" + c.B + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
       (c.estado === "Pendiente supervisor" ? "<br><span class='as-falta'>⚠ Especial: " + c.especial + ". Al autorizarlo, " + c.B + " podrá firmarlo (24 h) y queda autorizado con tu firma (1/2).</span>" : "") +
       (c.estado === "Autorizado" ? "<br><span class='as-nota'>Ya lo firmó " + c.autorizo + " (1/2). Con tu firma se genera y envía el PDF.</span>" : "") +
@@ -4326,7 +4327,7 @@ function supVigentesPintar(){
         (w === _cbSemana(hoy) ? " (actual)" : "") + " · " + n + " cambio" + (n === 1 ? "" : "s") + "</h4>";
       semAnt = w;
     }
-    h += '<div class="cb-item"><b>' + e + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.folio ? " · Folio " + c.folio : "") + (c.especial ? ' · <span class="as-falta">Especial</span>' : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
+    h += '<div class="cb-item" id="supV_' + c.id + '"><b>' + e + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.folio ? " · Folio " + c.folio : "") + (c.especial ? ' · <span class="as-falta">Especial</span>' : "") + (c.local ? ' <span class="as-nota">(aún sin publicar)</span>' : "") +
       "<br>" + c.A + " ↔ " + c.B + ": turno " + c.tA + " del " + _cbDiaTxt(D) + " / turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) +
       (e === "Autorizado" && fin(c) < hoy ? '<br><span class="as-nota">Cobertura: ' + (c.cubierto || "Pendiente") + " · Pago: " + (c.pago || "Pendiente") + "</span>" : "") +
       (!baja(e) && fin(c) >= hoy ? '<br><button class="as-btn sec" style="padding:6px 12px;margin-top:6px;" onclick="supCancelarAbrir(\'' + c.id + '\')">🗑 Cancelar cambio</button>' : "") +
@@ -4496,7 +4497,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v73";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v74";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4525,14 +4526,25 @@ function supListasPintar(){
   var el = document.getElementById("supListas"); if(!el || !supUser) return;
   var sem = lisSemanas(), box = document.getElementById("supSemana"), gen = document.getElementById("supListasGen");
   gen.parentNode.insertBefore(box, gen);   // v50: se saca antes de repintar (no se pierden los comentarios escritos)
-  el.innerHTML = sem.length ? sem.map(function(s){
-    return '<div class="sup-item" id="supSem_' + s.lunes + '"' + (box.style.display !== "none" && supLunes === s.lunes ? ' style="outline:2px solid var(--accent2);"' : "") + '><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b><br>" + lisEstadoTxt(s) +
+  /* v74: solo la semana en curso y la anterior (para firmar); las demás con el filtro */
+  var hoyL = _cbSemana(_f(new Date())), antL = _sumarDias(hoyL, -7);
+  var vis = sem.filter(function(s){ return supLisVer === "todas" || s.lunes === hoyL || s.lunes === antL || supLisExtra[s.lunes] || (supLunes === s.lunes && box.style.display !== "none"); });
+  var otras = sem.filter(function(s){ return vis.indexOf(s) < 0; });
+  var barra = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0;">' + (supLisVer === "todas" ?
+      '<button class="as-btn sec" style="padding:6px 12px;" onclick="supLisVer=\'\';supLisExtra={};supListasPintar()">Ver solo la actual y la anterior</button>' :
+      (otras.length ? '<select onchange="supLisOtra(this.value)" style="padding:6px;"><option value="">🔎 Ver otra semana…</option>' + otras.map(function(s){ return '<option value="' + s.lunes + '">Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + " · " + lisEstadoTxt(s) + "</option>"; }).join("") + "</select>" +
+        '<button class="as-btn sec" style="padding:6px 12px;" onclick="supLisVer=\'todas\';supListasPintar()">Ver todas (' + sem.length + ")</button>" : "")) + "</div>";
+  el.innerHTML = sem.length ? barra + vis.map(function(s){
+    var tag = s.lunes === hoyL ? ' <span class="as-info">(semana en curso)</span>' : s.lunes === antL ? ' <span class="as-falta">(semana anterior · para firmar)</span>' : "";
+    return '<div class="sup-item" id="supSem_' + s.lunes + '"' + (box.style.display !== "none" && supLunes === s.lunes ? ' style="outline:2px solid var(--accent2);"' : "") + '><div style="flex:1;"><b>Semana del ' + _cbDiaTxt(s.lunes) + " al " + _cbDiaTxt(s.dias[6].fecha) + "</b>" + tag + "<br>" + lisEstadoTxt(s) +
       ((s.reviso && s.reviso.local) || (s.vobo && s.vobo.local) ? ' <span class="as-nota">(aún sin publicar)</span>' : "") + '</div>' +
       '<button class="as-btn sec" style="padding:6px 12px;" onclick="supSemAbrir(\'' + s.lunes + '\')">Abrir</button></div>';
   }).join("") : '<p class="as-nota">Aún no se ha cargado la lista de semanas (revisa la conexión).</p>';
   _supSemColocar();
   document.getElementById("supListasGen").textContent = lisPub.generado ? "Listas publicadas: " + lisPub.generado : "";
 }
+var supLisVer = "", supLisExtra = {};
+function supLisOtra(l){ if(!l) return; supLisExtra[l] = 1; supListasPintar(); _supResaltar(["supSem_" + l]); }
 function _supSemColocar(){
   var box = document.getElementById("supSemana"); if(box.style.display === "none" || !supLunes) return;
   var it = document.getElementById("supSem_" + supLunes); if(it) it.parentNode.insertBefore(box, it.nextSibling);
@@ -4547,9 +4559,19 @@ function supMarAgregar(f){
   var p = document.getElementById("supMarP_" + f).value, t = document.getElementById("supMarT_" + f).value;
   if(!p) return;
   if(t.indexOf("OMISION") === 0){ var u = _asUsuario(p); t += " " + (u ? asPue(u, f) : "Operador"); }   // v62: "OMISION <turno> <puesto>"
-  (supMarcas[f] = supMarcas[f] || {})[p] = t; supMarPintar(f);
+  (supMarcas[f] = supMarcas[f] || {})[p] = t; supMarPintar(f); supBorrGuardar();
 }
-function supMarQuitar(f, p){ if(supMarcas[f]) delete supMarcas[f][p]; supMarPintar(f); }
+function supMarQuitar(f, p){ if(supMarcas[f]) delete supMarcas[f][p]; supMarPintar(f); supBorrGuardar(); }
+/* v74: borrador automático de marcas y comentarios (antes se perdían si no se firmaba la lista) */
+function _supBorrKey(l){ return "supBorr_" + (supUser ? supUser.rpe : "") + "_" + l; }
+function supBorrGuardar(){
+  if(!supLunes || supMarBloq) return;
+  var s = lisSemanas().filter(function(x){ return x.lunes === supLunes; })[0]; if(!s) return;
+  var com = {}; s.dias.forEach(function(d){ var e = document.getElementById("supCom_" + d.fecha); if(e) com[d.fecha] = e.value; });
+  try { localStorage.setItem(_supBorrKey(supLunes), JSON.stringify({m: supMarcas, c: com, ts: Date.now()})); } catch(e){ return; }
+  var n = document.getElementById("supBorrNota"), h = new Date();
+  if(n) n.textContent = "💾 Borrador guardado en este equipo (" + ("0" + h.getHours()).slice(-2) + ":" + ("0" + h.getMinutes()).slice(-2) + "). Las marcas se registran en el sistema hasta que firmes la lista.";
+}
 function supMarPintar(f){
   var el = document.getElementById("supMar_" + f); if(!el) return;
   var m = supMarcas[f] || {};
@@ -4570,7 +4592,7 @@ function supSemAbrir(l){
   s.dias.forEach(function(d){
     h += '<div style="margin-top:10px;"><b>' + _cbDiaTxt(d.fecha) + "</b> — " + (d.futuro ? "aún no llega" : d.firmas + "/6 firmas");
     if(!d.futuro && d.faltan && d.faltan.length) h += '<br><span class="as-falta">Faltan: ' + d.faltan.join("; ") + "</span>";
-    if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : "") + "></textarea>";
+    if(!d.futuro) h += '<textarea id="supCom_' + d.fecha + '" rows="2" maxlength="300" placeholder="Comentario del día (va a OBSERVACIONES)"' + (bloq ? " disabled" : ' oninput="supBorrGuardar()"') + "></textarea>";
     if(!d.futuro) h += '<div id="supMar_' + d.fecha + '" style="margin-top:4px;"></div>' + (bloq ? "" :   /* v58: falta / retardo por persona */
       '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;"><select id="supMarP_' + d.fecha + '" style="flex:2;min-width:160px;">' + _supMarOpc() + '</select>' +
       '<select id="supMarT_' + d.fecha + '" style="flex:1;min-width:110px;"><option value="FALTA">Falta</option><option value="RETARDO">Retardo</option>' +
@@ -4579,11 +4601,19 @@ function supSemAbrir(l){
     h += "</div>";
   });
   h += bloq ? '<p class="as-nota">Esta semana ya se envió: no se puede firmar de nuevo.</p>'
-    : '<div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
+    : '<div id="supBorrNota" class="as-nota" style="margin-top:10px;">Las marcas y comentarios se guardan como borrador en este equipo; se registran en el sistema al firmar la lista.</div><div style="margin-top:12px;"><button class="as-btn" onclick="supAbrirModal(\'lista\')">✍ ' + (mio ? "Volver a firmar la lista" : "Firmar la lista de la semana") + "</button></div>";
   box.innerHTML = h + "</div>"; box.style.display = "block";
   s.dias.forEach(function(d){ var t = document.getElementById("supCom_" + d.fecha); if(t) t.value = (s.coment && s.coment[d.fecha]) || ""; });
   supMarcas = {}; supMarBloq = bloq;
   Object.keys(s.coment || {}).forEach(function(k){ var m = k.split("|"); if(m.length === 2){ var v = String(s.coment[k]); (supMarcas[m[0]] = supMarcas[m[0]] || {})[m[1]] = v.indexOf("OMISION") === 0 ? v : v.indexOf("FALTA") >= 0 ? "FALTA" : "RETARDO"; } });
+  if(!bloq){   // v74: recuperar el borrador de este equipo
+    var bo = null; try { bo = JSON.parse(localStorage.getItem(_supBorrKey(l)) || "null"); } catch(e){}
+    if(bo){
+      Object.keys(bo.m || {}).forEach(function(f){ Object.keys(bo.m[f] || {}).forEach(function(p){ (supMarcas[f] = supMarcas[f] || {})[p] = bo.m[f][p]; }); });
+      Object.keys(bo.c || {}).forEach(function(f){ var t = document.getElementById("supCom_" + f); if(t && String(bo.c[f]).trim()) t.value = bo.c[f]; });
+      var bn = document.getElementById("supBorrNota"); if(bn) bn.textContent = "💾 Se recuperó tu borrador de este equipo. Las marcas se registran en el sistema hasta que firmes la lista.";
+    }
+  }
   s.dias.forEach(function(d){ supMarPintar(d.fecha); });
   supListasPintar();
   var it = document.getElementById("supSem_" + l); if(it) it.scrollIntoView({block: "start", behavior: "smooth"});
@@ -4600,6 +4630,7 @@ function supConfirmarLista(pw, err){
   lisAcc = lisAcc.filter(function(a){ return a.env || a.lunes !== acc.lunes || a.rpe !== acc.rpe; });
   lisAcc.push(acc);
   if(!_lisGuardar()){ lisAcc = previo; err.textContent = "No se pudo guardar en esta computadora (memoria llena o bloqueada)."; return; }
+  try { localStorage.removeItem(_supBorrKey(acc.lunes)); } catch(e){}   // v74: ya va en la firma
   supCerrar(); supListasPintar(); supSemAbrir(supLunes); lisEnviarPendientes(); supEstadoEnvio();
   alert("✔ Firma de la lista enviada. El PDF llega al correo cuando firman los dos supervisores (el servidor procesa hasta en 10 minutos).");
 }
@@ -4662,7 +4693,7 @@ function supIncPintar(){
       .sort(function(a, b){ return a.vac.d < b.vac.d ? -1 : 1; });
     h += "<h4 style='margin:12px 0 4px;'>🏖 Vacaciones</h4>" + (vs.length ? vs.map(function(u){
       var cub = gente.filter(function(y){ return y.pt && y.pt.c === u.rpe; })[0];
-      return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(u.nom) + "</b> " + est2(u.vac.d, u.vac.h) + "<br>Del " + _cbDiaTxt(u.vac.d) + " al " + _cbDiaTxt(u.vac.h) +
+      return '<div class="sup-item" id="supVac_' + _panEsc(u.rpe) + '"><div style="flex:1;"><b>' + _panEsc(u.nom) + "</b> " + est2(u.vac.d, u.vac.h) + "<br>Del " + _cbDiaTxt(u.vac.d) + " al " + _cbDiaTxt(u.vac.h) +
         "<br>" + _supIncRegreso(u) + "<br>Lo cubre: " + (cub ? "<b>" + _panEsc(cub.nom) + "</b> como " + _panEsc(cub.pt.p) + " (del " + cub.pt.d + " al " + cub.pt.h + ")" : '<span class="as-nota">sin asignar</span>') + '</div><div style="display:flex;flex-direction:column;gap:6px;"><button class="as-btn sec" style="padding:6px 10px;" onclick="supVacAbrir(\'' + _panEsc(u.rpe) + '\',0)">✏️ Modificar</button><button class="as-btn sec" style="padding:6px 10px;" onclick="supVacAbrir(\'' + _panEsc(u.rpe) + '\',1)">✖ Cancelar</button></div></div>';
     }).join("") : '<p class="as-nota">Sin vacaciones registradas.</p>');
     var ps = gente.filter(function(u){ return u.pt && u.pt.h >= lim && ok(u.rpe); });
@@ -4687,9 +4718,15 @@ function supIncPintar(){
   }
   if(ver === "todo" || ver === "cam") h += _supCamTablero(ok, nom);
   if(ver === "todo" || ver === "cam"){
-    var cs = cbTodos().filter(function(c){ var e = cbEstadoVista(c); return (ok(c.rpeA) || ok(c.rpeB)) && (!est || e.indexOf(est) === 0); })
-      .sort(function(a, b){ return a.D < b.D ? 1 : -1; }).slice(0, 60);
-    h += "<h4 style='margin:12px 0 4px;'>📝 Cambios</h4>" + (cs.length ? cs.map(function(c){
+    /* v74: por defecto solo la semana elegida en el resumen; «Todas» con el botón; con foco, solo los cambios señalados */
+    var wSel = supCamSem || _cbSemana(hoy), todasS = supIncCamTodas || !!per;
+    var cs = cbTodos().filter(function(c){ var e = cbEstadoVista(c);
+      if(supFoco) return !!supFoco.ids[c.id];
+      return (ok(c.rpeA) || ok(c.rpeB)) && (!est || e.indexOf(est) === 0) && (todasS || _cbSemana(String(c.D).slice(0, 10)) === wSel); })
+      .sort(function(a, b){ return a.D < b.D ? 1 : -1; }).slice(0, todasS ? 200 : 60);
+    h += "<h4 id='supIncCamH' style='margin:12px 0 4px;'>📝 Cambios " + (supFoco ? "" : todasS ? "(todas las semanas)" : "(semana del " + _cbDiaTxt(wSel) + " al " + _cbDiaTxt(_sumarDias(wSel, 6)) + ")") + "</h4>" +
+      (supFoco ? '<div style="margin:6px 0;padding:8px 10px;border-left:5px solid #d97706;border-radius:6px;background:rgba(217,119,6,.14);">🔎 Mostrando solo: <b>' + _panEsc(supFoco.t) + "</b> (" + cs.length + ') · <a href="javascript:void 0" style="color:var(--accent2);" onclick="supFocoQuitar()">✖ Ver todos</a></div>' :
+        per ? "" : '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;"><button class="as-btn' + (todasS ? " sec" : "") + '" style="padding:6px 12px;" onclick="supIncCamTodas=false;supIncPintar()">Solo esa semana</button><button class="as-btn' + (todasS ? "" : " sec") + '" style="padding:6px 12px;" onclick="supIncCamTodas=true;supIncPintar()">Todas las semanas</button></div>') + (cs.length ? cs.map(function(c){
       return '<div class="sup-item"><div style="flex:1;"><b>' + _panEsc(cbEstadoVista(c)) + "</b> (" + cbFirmasTot(c) + "/4 firmas)" + (c.folio ? " · Folio " + _panEsc(c.folio) : "") +
         (c.especial ? '<br><span class="as-falta">⚠ Especial: ' + _panEsc(c.especial) + "</span>" : "") +
         "<br>" + _panEsc(c.A) + " cambia el turno " + c.tA + " del " + _cbDiaTxt(String(c.D).slice(0, 10)) + "; lo cubre " + _panEsc(c.B) + " y se paga el turno " + c.tB + " del " + _cbDiaTxt(String(c.E).slice(0, 10)) + (cbEstadoVista(c) === "Autorizado" ? "<br>Cobertura: " + _panEsc(c.cubierto || "Pendiente") + " · Pago: <b>" + _panEsc(c.pago || "Pendiente") + "</b>" +
@@ -4697,14 +4734,27 @@ function supIncPintar(){
           (String(c.E).slice(0, 10) <= _f(new Date()) ? ' <a href="javascript:void 0" style="color:var(--accent2);" onclick="supPagoAbrir(\'' + c.id + '\')">💰 Marcar pago</a>' : "") : "") + (c.modif ? "<br>✏️ " + _panEsc(c.modif) : "") + (c.motivo ? '<br><span class="as-nota">' + _panEsc(c.motivo) + "</span>" : "") + "</div></div>";
     }).join("") : '<p class="as-nota">Sin cambios con ese filtro.</p>');
   }
+  if(supFoco && ver !== "cam" && ver !== "todo") h = '<div class="as-nota">Hay un filtro de cambios activo: elige «Cambios» o «Todo».</div>' + h;
   el.innerHTML = h;
+}
+/* v74: foco = mostrar solo los cambios a los que se refiere una tarjeta, celda o pendiente */
+var supFoco = null, supIncCamTodas = false, supCeldas = {}, supHoyAcc = [];
+function supFocoPon(t, ids){ var o = {}; ids.forEach(function(i){ o[i] = 1; }); supFoco = {t: t, ids: o}; }
+function supFocoQuitar(){ supFoco = null; supIncPintar(); var e = document.getElementById("supIncCamH"); if(e) e.scrollIntoView({behavior: "smooth", block: "start"}); }
+function supCelda(k){ var x = supCeldas[k]; if(!x || !x.ids.length) return; supFocoPon(x.t, x.ids); supIncPintar(); var e = document.getElementById("supIncCamH"); if(e) e.scrollIntoView({behavior: "smooth", block: "start"}); }
+function _supResaltar(ids){
+  var pri = null;
+  [].forEach.call(document.querySelectorAll(".sup-foco"), function(e){ e.classList.remove("sup-foco"); });
+  ids.forEach(function(id){ var e = document.getElementById(id); if(e){ e.classList.add("sup-foco"); if(!pri) pri = e; } });
+  if(pri) setTimeout(function(){ pri.scrollIntoView({behavior: "smooth", block: "center"}); }, 80);
+  return !!pri;
 }
 /* v69: tablero de cambios (solo supervisores): tarjetas de la semana, por persona y pendientes de pago */
 var supCamSem = "";
 /* v70: al tocar un nombre en la tabla se filtra todo lo de esa persona (otro toque en el mismo nombre quita el filtro) */
 function supIncPersona(rpe){
   var sp = document.getElementById("supIncPer"); if(!sp) return;
-  sp.value = sp.value === String(rpe).toUpperCase() ? "" : String(rpe).toUpperCase();
+  supFoco = null; sp.value = sp.value === String(rpe).toUpperCase() ? "" : String(rpe).toUpperCase();
   supIncPintar(); var el = document.getElementById("supInc"); if(el) el.scrollIntoView({behavior: "smooth", block: "start"});
 }
 function _supCamTablero(ok, nom){
@@ -4723,32 +4773,43 @@ function _supCamTablero(ok, nom){
   var noCub = autT.filter(function(c){ return c.cubierto === "No cubierto"; }).length;
   var esTmp = function(rpe){ var u = _asUsuario(rpe); return !!(u && u.rol === "cobertura"); };   // v73: personal temporal
   var debTmp = autT.filter(function(c){ return c.pago !== "Pagado" && esTmp(c.rpeB); }).length;
+  supCeldas = {};
+  var ids = function(a){ return a.map(function(c){ return c.id; }); };
+  var lnk = function(k, t, arr){ supCeldas[k] = {t: t, ids: ids(arr)}; return arr.length ? ' onclick="supCelda(\'' + k + '\')" title="Ver solo estos cambios"' : ""; };
+  var semTxt = " (semana del " + _cbDiaTxt(sem) + ")";
+  var cardL = function(arr, t, col, k){ return '<div' + lnk(k, t + (k.indexOf("w") === 0 ? semTxt : ""), arr) + ' style="flex:1;min-width:110px;' + (arr.length ? "cursor:pointer;" : "") + '">' + card(arr.length, t + (arr.length ? " ›" : ""), col) + "</div>"; };
   var card = function(n, t, col){ return '<div style="flex:1;min-width:110px;border:1px solid rgba(127,127,127,.35);border-left:5px solid ' + col + ';border-radius:8px;padding:8px 10px;background:rgba(127,127,127,.08);"><div style="font-size:1.5rem;font-weight:700;color:' + col + ';">' + n + '</div><div style="font-size:.8rem;opacity:.8;">' + t + "</div></div>"; };
   var h = "<h4 style='margin:12px 0 4px;'>📊 Resumen de cambios</h4>" +
     '<select onchange="supCamSem=this.value;supIncPintar()" style="padding:6px;margin-bottom:8px;">' + opt + "</select>" +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">' +
-      card(deSem.length, "Cambios de la semana", "#00843D") + card(esp, "Especiales", "#d97706") + card(porAut, "Faltan firmas de supervisor", "#b91c1c") + card(tramite, "En trámite (faltan firmas)", "#6b7280") +
+      cardL(deSem, "Cambios de la semana", "#00843D", "w1") + cardL(deSem.filter(function(c){ return c.especial; }), "Especiales", "#d97706", "w2") +
+      cardL(deSem.filter(function(c){ var e = cbEstadoVista(c); return e === "Pendiente supervisor" || e === "Pendiente autorización" || (e === "Autorizado" && !c.autorizo2); }), "Faltan firmas de supervisor", "#b91c1c", "w3") +
+      cardL(deSem.filter(function(c){ return !aut(c); }), "En trámite (faltan firmas)", "#6b7280", "w4") +
     "</div>" +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-      card(porPagar, "Turnos por pagar (total)", "#b91c1c") + card(pagados, "Turnos ya pagados (total)", "#00843D") + card(noCub, "No cubiertos (total)", "#7c3aed") + card(debTmp, "Turnos que se le deben a personal temporal", "#be185d") +
+      cardL(autT.filter(function(c){ return c.pago !== "Pagado"; }), "Turnos por pagar (total)", "#b91c1c", "t1") + cardL(autT.filter(function(c){ return c.pago === "Pagado"; }), "Turnos ya pagados (total)", "#00843D", "t2") +
+      cardL(autT.filter(function(c){ return c.cubierto === "No cubierto"; }), "No cubiertos (total)", "#7c3aed", "t3") + cardL(autT.filter(function(c){ return c.pago !== "Pagado" && esTmp(c.rpeB); }), "Turnos que se le deben a personal temporal", "#be185d", "t4") +
     "</div>";
   /* tabla por persona */
   var P = {};
-  var per = function(rpe, n){ return P[rpe] = P[rpe] || {nom: n, ped: 0, cub: 0, esp: 0, debe: 0, leDeben: 0, pag: 0}; };
-  deSem.forEach(function(c){ var a = per(c.rpeA, c.A), b = per(c.rpeB, c.B); a.ped++; b.cub++; if(c.especial){ a.esp++; } });
-  autT.forEach(function(c){ var a = per(c.rpeA, c.A), b = per(c.rpeB, c.B); if(c.pago === "Pagado"){ b.pag++; } else { a.debe++; b.leDeben++; } });
+  var per = function(rpe, n){ return P[rpe] = P[rpe] || {nom: n, ped: [], cub: [], esp: [], debe: [], leDeben: [], pag: []}; };
+  deSem.forEach(function(c){ var a = per(c.rpeA, c.A), b = per(c.rpeB, c.B); a.ped.push(c); b.cub.push(c); if(c.especial){ a.esp.push(c); } });
+  autT.forEach(function(c){ var a = per(c.rpeA, c.A), b = per(c.rpeB, c.B); if(c.pago === "Pagado"){ b.pag.push(c); } else { a.debe.push(c); b.leDeben.push(c); } });
+  var COLT = {ped: "pidió (semana)", cub: "cubrió (semana)", esp: "especiales (semana)", debe: "debe pagar", leDeben: "le deben", pag: "ya le pagaron"};
   var filas = Object.keys(P).filter(function(r){ return ok(r); }).sort(function(x, y){ return P[x].nom < P[y].nom ? -1 : 1; }).map(function(r){ var x = P[r];
-    var td = function(v, col){ return "<td style='text-align:center;" + (v && col ? "color:" + col + ";font-weight:700;" : "") + "'>" + (v || "·") + "</td>"; };
-    return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(x.nom) + "</a>" + (esTmp(r) ? " <span style='font-size:.7rem;padding:1px 6px;border-radius:8px;background:#be185d;color:#fff;'>temporal</span>" : "") + "</td>" + td(x.ped) + td(x.cub) + td(x.esp, "#d97706") + td(x.debe, "#b91c1c") + td(x.leDeben, "#b91c1c") + td(x.pag, "#00843D") + "</tr>"; }).join("");
+    var td = function(k, col){ var a = x[k], v = a.length, key = r + "|" + k; lnk(key, x.nom + " · " + COLT[k], a);
+      return "<td style='text-align:center;" + (v && col ? "color:" + col + ";font-weight:700;" : "") + "'>" + (v ? "<a href='javascript:void 0' title='Ver solo estos cambios' onclick=\"supCelda('" + _panEsc(key) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + v + "</a>" : "·") + "</td>"; };
+    return "<tr><td><a href='javascript:void 0' title='Ver todo lo de esta persona' onclick=\"supIncPersona('" + _panEsc(r) + "')\" style='color:inherit;text-decoration:underline dotted;cursor:pointer;'>" + _panEsc(x.nom) + "</a>" + (esTmp(r) ? " <span style='font-size:.7rem;padding:1px 6px;border-radius:8px;background:#be185d;color:#fff;'>temporal</span>" : "") + "</td>" + td("ped") + td("cub") + td("esp", "#d97706") + td("debe", "#b91c1c") + td("leDeben", "#b91c1c") + td("pag", "#00843D") + "</tr>"; }).join("");
   h += filas ? "<table style='width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:6px;' border='1' cellpadding='4'>" +
       "<tr style='background:rgba(127,127,127,.18);'><th style='text-align:left'>Persona</th><th>Pidió<br><small>(semana)</small></th><th>Cubrió<br><small>(semana)</small></th><th>Especiales<br><small>(semana)</small></th><th>Debe pagar<br><small>(total)</small></th><th>Le deben<br><small>(total)</small></th><th>Ya le pagaron<br><small>(total)</small></th></tr>" + filas + "</table>" +
-      '<p class="as-nota">«Semana» = cambios cuyo turno pedido cae en la semana elegida (sin rechazados, vencidos ni cancelados). «Total» = cambios autorizados de cualquier fecha.</p>'
+      '<p class="as-nota">Toca un número de la tabla o una tarjeta para ver solo esos cambios. «Semana» = cambios cuyo turno pedido cae en la semana elegida (sin rechazados, vencidos ni cancelados). «Total» = cambios autorizados de cualquier fecha.</p>'
     : '<p class="as-nota">Sin cambios en esa semana.</p>';
   return h;
 }
 /* ================= v71: PENDIENTES DE HOY ================= */
-function supIr(id, ver){
+function supIr(id, ver, conFoco){
   var d = document.getElementById(id); if(!d) return;
+  if(!conFoco) supFoco = null;
   if(ver){ var sv = document.getElementById("supIncVer"); if(sv) sv.value = ver; var sp = document.getElementById("supIncPer"); if(sp) sp.value = ""; }
   d.open = true; if(id === "supSecInc") supIncPintar();
   d.scrollIntoView({behavior: "smooth", block: "start"});
@@ -4758,25 +4819,29 @@ function supHoyPintar(){
   var hoy = _f(new Date()), baja = function(e){ return e === "Rechazado" || e === "Vencido" || e === "Cancelado"; }, it = [];
   var todos = cbTodos(), aut = todos.filter(function(c){ return cbEstadoVista(c) === "Autorizado"; });
   var n = supPendientes().length;
-  if(n) it.push({c: "#b91c1c", n: n, t: "Cambios esperando tu firma", go: "supIr('supSecPend')"});
+  var pend = supPendientes();
+  if(n) it.push({c: "#b91c1c", n: n, t: "Cambios esperando tu firma", go: function(){ supIr("supSecPend"); _supResaltar(pend.map(function(c){ return "supI_" + c.id; })); }});
   var sl = lisSemanas().filter(function(w){ return !w.enviada && w.dias && w.dias[6] && w.dias[6].fecha < hoy && w.lunes >= _sumarDias(_cbSemana(hoy), -14); });   // solo las 2 semanas anteriores
-  if(sl.length) it.push({c: "#b91c1c", n: sl.length, t: "Lista" + (sl.length > 1 ? "s" : "") + " de semana terminada sin enviar (" + sl.map(function(w){ return _cbDiaTxt(w.lunes); }).join(", ") + ")", go: "supIr('supSecLis')"});
-  var vencP = aut.filter(function(c){ return String(c.E).slice(0, 10) < hoy && c.pago !== "Pagado"; }).length;
-  if(vencP) it.push({c: "#b91c1c", n: vencP, t: "Turnos que ya debieron pagarse y no aparecen como pagados", go: "supIr('supSecInc','cam')"});
+  if(sl.length) it.push({c: "#b91c1c", n: sl.length, t: "Lista" + (sl.length > 1 ? "s" : "") + " de semana terminada sin enviar (" + sl.map(function(w){ return _cbDiaTxt(w.lunes); }).join(", ") + ")", go: function(){ sl.forEach(function(w){ supLisExtra[w.lunes] = 1; }); supIr("supSecLis"); supListasPintar(); _supResaltar(sl.map(function(w){ return "supSem_" + w.lunes; })); }});
+  var foco = function(t, arr){ return function(){ supFocoPon(t, arr.map(function(c){ return c.id; })); supIr("supSecInc", "cam", 1); var e = document.getElementById("supIncCamH"); if(e) setTimeout(function(){ e.scrollIntoView({behavior: "smooth", block: "start"}); }, 80); }; };
+  var vencA = aut.filter(function(c){ return String(c.E).slice(0, 10) < hoy && c.pago !== "Pagado"; }), vencP = vencA.length;
+  if(vencP) it.push({c: "#b91c1c", n: vencP, t: "Turnos que ya debieron pagarse y no aparecen como pagados", go: foco("Turnos que ya debieron pagarse y no aparecen como pagados", vencA)});
   var dt = {};   // v73: turnos que se le deben a personal temporal (coberturas)
-  aut.forEach(function(c){ var ub = _asUsuario(c.rpeB); if(c.pago !== "Pagado" && ub && ub.rol === "cobertura") dt[c.B] = (dt[c.B] || 0) + 1; });
+  var dtA = [];
+  aut.forEach(function(c){ var ub = _asUsuario(c.rpeB); if(c.pago !== "Pagado" && ub && ub.rol === "cobertura"){ dt[c.B] = (dt[c.B] || 0) + 1; dtA.push(c); } });
   var nDt = Object.keys(dt).reduce(function(a, k){ return a + dt[k]; }, 0);
-  if(nDt) it.push({c: "#be185d", n: nDt, t: "Turnos que se le deben a personal temporal: " + Object.keys(dt).map(function(k){ return k + " (" + dt[k] + ")"; }).join(", "), go: "supIr('supSecInc','cam')"});
-  var noC = aut.filter(function(c){ return c.cubierto === "No cubierto" && String(c.D).slice(0, 10) >= _sumarDias(hoy, -30); }).length;
-  if(noC) it.push({c: "#7c3aed", n: noC, t: "Cambios no cubiertos (últimos 30 días)", go: "supIr('supSecInc','cam')"});
-  var porV = todos.filter(function(c){ var e = cbEstadoVista(c); return (e === "Pendiente compañero" || e === "Pendiente firmas") && c.vence && Date.parse(c.vence) - Date.now() < 24 * 3600000; }).length;
-  if(porV) it.push({c: "#d97706", n: porV, t: "Cambios que vencen en menos de 24 h por falta de firma del trabajador", go: "supIr('supSecVig')"});
+  if(nDt) it.push({c: "#be185d", n: nDt, t: "Turnos que se le deben a personal temporal: " + Object.keys(dt).map(function(k){ return k + " (" + dt[k] + ")"; }).join(", "), go: foco("Turnos que se le deben a personal temporal", dtA)});
+  var noCA = aut.filter(function(c){ return c.cubierto === "No cubierto" && String(c.D).slice(0, 10) >= _sumarDias(hoy, -30); }), noC = noCA.length;
+  if(noC) it.push({c: "#7c3aed", n: noC, t: "Cambios no cubiertos (últimos 30 días)", go: foco("Cambios no cubiertos (últimos 30 días)", noCA)});
+  var porVA = todos.filter(function(c){ var e = cbEstadoVista(c); return (e === "Pendiente compañero" || e === "Pendiente firmas") && c.vence && Date.parse(c.vence) - Date.now() < 24 * 3600000; }), porV = porVA.length;
+  if(porV) it.push({c: "#d97706", n: porV, t: "Cambios que vencen en menos de 24 h por falta de firma del trabajador", go: function(){ supVigVer = "vig"; supIr("supSecVig"); supVigentesPintar(); _supResaltar(porVA.map(function(c){ return "supV_" + c.id; })); }});
   var vac = asUsuarios.filter(function(u){ return u.vac && u.vac.d >= hoy && u.vac.d <= _sumarDias(hoy, 7); });
-  if(vac.length) it.push({c: "#2563eb", n: vac.length, t: "Inician vacaciones esta semana: " + vac.map(function(u){ return u.nom + " (" + _cbDiaTxt(u.vac.d) + ")"; }).join(", "), go: "supIr('supSecInc','vac')"});
+  if(vac.length) it.push({c: "#2563eb", n: vac.length, t: "Inician vacaciones esta semana: " + vac.map(function(u){ return u.nom + " (" + _cbDiaTxt(u.vac.d) + ")"; }).join(", "), go: function(){ supIr("supSecInc", "vac"); _supResaltar(vac.map(function(u){ return "supVac_" + u.rpe; })); }});
+  supHoyAcc = it.map(function(x){ return x.go; });
   el.innerHTML = '<div style="margin:10px 0;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:10px;background:rgba(127,127,127,.06);">' +
     "<b>📌 Pendientes de hoy</b> <span class='as-nota'>(" + _cbDiaTxt(hoy) + ")</span>" +
-    (it.length ? it.map(function(x){
-      return '<div onclick="' + x.go + '" style="cursor:pointer;display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-left:5px solid ' + x.c + ';border-radius:6px;background:rgba(127,127,127,.08);">' +
+    (it.length ? it.map(function(x, i){
+      return '<div onclick="supHoyAcc[' + i + ']()" style="cursor:pointer;display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-left:5px solid ' + x.c + ';border-radius:6px;background:rgba(127,127,127,.08);">' +
         '<span style="font-size:1.35rem;font-weight:700;color:' + x.c + ';min-width:28px;text-align:center;">' + x.n + "</span><span style='flex:1;'>" + _panEsc(x.t) + "</span><span class='as-nota'>Ver ›</span></div>";
     }).join("") : '<div class="as-ok" style="margin-top:6px;">✔ Todo al día: no hay nada pendiente.</div>') + "</div>";
 }
