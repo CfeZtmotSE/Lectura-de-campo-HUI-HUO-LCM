@@ -529,6 +529,10 @@ function _asAnalizar(fecha, ent, om, entAnt) {
   return {dobla: dobla, faltan: faltan, firmas: firmas, entAnt: entAnt, just: justif.length, justif: justif};
 }
 
+function _asNomCualquiera(rpe) {   // v79: fijos o personal de cobertura (hoja Usuarios)
+  var fx = AS_FIJOS.filter(function (x) { return x[0] === String(rpe).toUpperCase(); })[0];
+  return fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), String(rpe).toUpperCase());
+}
 function _asNomFijo(rpe) { var fx = AS_FIJOS.filter(function (x) { return x[0] === String(rpe).toUpperCase(); })[0]; return fx ? fx[1] : String(rpe); }
 
 /* ================= DIARIO 9:00 ================= */
@@ -572,7 +576,7 @@ function _asArmarSemana(lunes, ext) {
     'body{font-family:Arial;font-size:9pt;margin:0} .pag{page-break-after:always;padding:10px 18px} .pag:last-child{page-break-after:auto}' +
     'table{border-collapse:collapse;width:100%} td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}' +
     'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
-    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:44px} img{height:44px}' +
+    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:48px} img{height:50px;max-width:100%}' +
     '</style></head><body>' + dias.join('') + '</body></html>';
   return {html: html, resumen: resumen};
 }
@@ -606,6 +610,11 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   function marcaTxt(rpe) { return String((ext.coment || {})[fecha + '|' + String(rpe || '').toUpperCase()] || ''); }
   function marca(rpe) { var m = marcaTxt(rpe); return m.indexOf('OMISION') === 0 ? 'OMISION' : m.indexOf('FALTA') === 0 ? 'FALTA' : m.indexOf('RETARDO') === 0 ? 'RETARDO' : m.indexOf('COBERTURA') === 0 ? 'COBERTURA' : ''; }   // v58 / v62 / v76
   var marcasL = _asOmisiones(fecha, ext.coment);   // v76
+  function turnoRol(nomFijo) { for (var t = 1; t <= 3; t++) { var e = _asEsperados(fecha, t); if (e && (_asNorm(e.op) === _asNorm(nomFijo) || _asNorm(e.ay) === _asNorm(nomFijo))) return t; } return 0; }
+  function omOtro(f) {   // v79: omisión marcada a otra persona en el turno y puesto que le tocaban a f
+    var t = turnoRol(f[1]); if (!t) return null;
+    return marcasL.filter(function (o) { return o.tipo === 'OMISION' && o.rpe !== f[0] && o.t === t && o.pue === f[2] && !AS_FIJOS.some(function (x) { return x[0] === o.rpe && turnoRol(x[1]) === t; }); })[0] || null;
+  }
   function celdaOmision(rpe) {   // v62: vino a trabajar pero no registró en la plataforma
     var tt = AS_TURNOS[+marcaTxt(rpe).split(' ')[1]] || ['', '', ''];
     return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center;color:#c00;font-weight:bold;font-size:7.5pt">OMISIÓN DE REGISTRO DIGITAL</td><td style="text-align:center">' + tt[2] + '</td><td></td>';
@@ -617,7 +626,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var tt = AS_TURNOS[t];
     var firma = (e.fir ? '<img src="' + e.fir + '">' : '') + (marca(e.rpe) === 'RETARDO' ? '<br><b style="color:#c00;font-size:7.5pt">RETARDO</b>' : '');
     return '<td style="text-align:center">' + tt[1] + '</td><td style="text-align:center">' + firma + '</td>' +   // hora de inicio del turno, no la del registro
-           '<td style="text-align:center">' + tt[2] + '</td><td></td>';
+           '<td style="text-align:center">' + tt[2] + '</td><td style="text-align:center">' + (e.fir ? '<img src="' + e.fir + '">' : '') + '</td>';   // v79: también en la salida
   }
   AS_FIJOS.forEach(function (f) {
     var nf = _asNorm(f[1]);
@@ -633,6 +642,9 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var faltaF = marcasL.filter(function (o) { return o.tipo === 'FALTA' && o.rpe === f[0]; })[0];
     var cobM = false && faltaF ? marcasL.filter(function (o) { return o.tipo === 'COBERTURA' && o.t === faltaF.t && o.pue === faltaF.pue; })[0] : null;
     if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
+    else if (omOtro(f)) {   // v79: omisión de registro de quien lo cubrió (p. ej. personal de cobertura)
+      var oo = omOtro(f); txtCob = _asNomCualquiera(oo.rpe); celdaCob = celdaOmision(oo.rpe);
+    }
     else if (cobM) {   // v76: cobertura marcada por el supervisor (se quedó el del turno anterior u otro)
       var tc = AS_TURNOS[cobM.t], fe = ent.concat(a.entAnt || []).filter(function (e) { return String(e.rpe).toUpperCase() === cobM.rpe && e.fir; })[0];
       txtCob = _asNomFijo(cobM.rpe) + ' (COBERTURA)';
@@ -643,7 +655,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
       var esp1 = _asEsperados(fecha, 1);
       if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
         var v = (a.entAnt || []).filter(function (e) { return e.t === 3 && e.pue === f[2]; })[0];   // v66: tarde del día anterior
-        if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td><td style="text-align:center">07:00</td><td></td>'; }   // dobla turno: su firma también aquí
+        if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td><td style="text-align:center">07:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td>'; }   // dobla turno: su firma también aquí
       }
     }
     filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td style="text-align:center">' + (cub ? folio : '') + '</td></tr>';
@@ -656,14 +668,18 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var r = k.split('|')[1], fx = AS_FIJOS.filter(function (x) { return x[0] === r; })[0];
     var vv = String(ext.coment[k]);
     var tn = AS_TURNOS[+vv.split(' ')[1]], tt = tn ? ' (' + tn[0] + ')' : '';
-    if (vv.indexOf('OMISION') === 0) return 'Omisión de registro digital' + tt + ': ' + (fx ? fx[1] : _admNombre(SpreadsheetApp.openById(AS_SHEET_ID), r));   // v62
+    if (vv.indexOf('OMISION') === 0) {   // v62 / v79: a quién cubría
+      var oq = marcasL.filter(function (o) { return o.rpe === r && o.tipo === 'OMISION'; })[0];
+      var cubreA = oq ? AS_FIJOS.filter(function (x) { return x[0] !== r && x[2] === oq.pue && turnoRol(x[1]) === oq.t; })[0] : null;
+      return 'Omisión de registro digital' + tt + ': ' + _asNomCualquiera(r) + (cubreA && (!fx || turnoRol(fx[1]) !== oq.t) ? ', cubre a ' + cubreA[1] : '');
+    }
     if (vv.indexOf('COBERTURA') === 0 || vv.indexOf('FALTA') === 0) return '';   // v77: la falta y la cobertura solo se marcan en su renglón, sin texto en observaciones
     return 'Retardo' + tt + ': ' + (fx ? fx[1] : r);
   });
   marcasDia = marcasDia.filter(function (x) { return x; });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
-  var imgF = function (x) { return x ? '<div style="height:36px"><img src="' + x + '" style="height:34px"></div>' : ''; };
+  var imgF = function (x) { return x ? '<div style="height:74px"><img src="' + x + '" style="height:72px;max-width:260px"></div>' : ''; };   // v79: firma de supervisor más grande
   return '<div class="pag"><table><tr><td class="enc" style="text-align:center;padding:6px"><img src="' + AS_LOGO_CFE + '" style="height:52px;width:auto"></td><td colspan="5" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
     'ZONA DE TRANSMISION MONTERREY ORIENTE<br>LISTA DE ASISTENCIA DE SUBESTACION HUINALA</td></tr>' +
     '<tr><td colspan="6" style="text-align:center;font-size:13pt">' + dia + '</td></tr>' +
