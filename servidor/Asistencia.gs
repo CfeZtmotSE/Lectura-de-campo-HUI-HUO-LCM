@@ -573,10 +573,10 @@ function _asArmarSemana(lunes, ext) {
     resumen.push(f + ': ' + a.firmas + '/6 firmas' + (a.faltan.length ? ' — faltan: ' + a.faltan.join('; ') : ''));
   }
   var html = '<html><head><meta charset="utf-8"><style>' +
-    'body{font-family:Arial;font-size:9pt;margin:0} .pag{page-break-after:always;padding:10px 18px} .pag:last-child{page-break-after:auto}' +
+    'body{font-family:Arial;font-size:9pt;margin:0} .pag{page-break-after:always;padding:4px 14px} .pag:last-child{page-break-after:auto}' +
     'table{border-collapse:collapse;width:100%} td,th{border:1px solid #000;padding:2px 4px;vertical-align:middle}' +
     'th{font-size:8pt} .enc{text-align:center;font-style:italic} .tit{font-weight:bold;font-style:italic;font-size:12pt}' +
-    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:48px} img{height:50px;max-width:100%}' +
+    '.nom{font-size:7.5pt;width:34%} .cob{font-size:8pt;height:42px} img{height:46px;max-width:100%} @page{margin:8mm}' +
     '</style></head><body>' + dias.join('') + '</body></html>';
   return {html: html, resumen: resumen};
 }
@@ -679,14 +679,14 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   marcasDia = marcasDia.filter(function (x) { return x; });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
-  var imgF = function (x) { return x ? '<div style="height:74px"><img src="' + x + '" style="height:72px;max-width:260px"></div>' : ''; };   // v79: firma de supervisor más grande
-  return '<div class="pag"><table><tr><td class="enc" style="text-align:center;padding:6px"><img src="' + AS_LOGO_CFE + '" style="height:52px;width:auto"></td><td colspan="5" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
+  var imgF = function (x) { return x ? '<div style="height:62px"><img src="' + x + '" style="height:60px;max-width:230px"></div>' : ''; };   // v79: firma de supervisor más grande
+  return '<div class="pag"><table><tr><td class="enc" style="text-align:center;padding:6px"><img src="' + AS_LOGO_CFE + '" style="height:44px;width:auto"></td><td colspan="5" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
     'ZONA DE TRANSMISION MONTERREY ORIENTE<br>LISTA DE ASISTENCIA DE SUBESTACION HUINALA</td></tr>' +
     '<tr><td colspan="6" style="text-align:center;font-size:13pt">' + dia + '</td></tr>' +
     '<tr><th></th><th>HORA</th><th>FIRMA DE ENTRADA</th><th>HORA</th><th>FIRMA DE SALIDA</th><th>Folio de C/E</th></tr>' + filas +
     '<tr><td colspan="6" style="font-size:7.5pt;font-style:italic"><b>OPERADOR Y/O AYUDANTE QUE NO FIRME SU ENTRADA Y SALIDA, EN LA HOJA DE ASISTENCIA Y RELATORIO SERA FALTA.</b></td></tr>' +
-    '<tr><td colspan="6" style="height:55px;vertical-align:top"><b>OBSERVACIONES:</b> ' + obs.join(' ') + '</td></tr></table>' +
-    '<table style="margin-top:40px"><tr><td style="border:none;text-align:center;width:50%">' + imgF(ext.reviso) + '______________________________<br>' + _asPA(ext.revisoPA) + '<b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
+    '<tr><td colspan="6" style="height:40px;vertical-align:top"><b>OBSERVACIONES:</b> ' + obs.join(' ') + '</td></tr></table>' +
+    '<table style="margin-top:6px"><tr><td style="border:none;text-align:center;width:50%">' + imgF(ext.reviso) + '______________________________<br>' + _asPA(ext.revisoPA) + '<b><i>ING ALEJANDRO I NAVARRO MONTES</i></b><br>REVISO</td>' +
     '<td style="border:none;text-align:center">' + imgF(ext.vobo) + '______________________________<br>' + _asPA(ext.voboPA) + '<b><i>ING VICTOR RENDON LIRA</i></b><br>VoBo</td></tr></table></div>';
 }
 
