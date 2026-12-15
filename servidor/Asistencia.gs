@@ -492,6 +492,16 @@ function _asEntradasDia(fecha, datos) {
 /* Análisis de un día: qué firmas hay, doble turno y faltantes */
 /* v62: omisiones de registro digital marcadas por los supervisores: "fecha|RPE" = "OMISION <turno> <puesto>" */
 /* v76: también FALTA / RETARDO / COBERTURA con turno y puesto ("FALTA 2 Operador"); las FALTA viejas sin turno se ubican por el rol */
+/* v80: si la persona SÍ tiene registro real ese día (llegó tarde al sistema), se ignora su marca de OMISION/FALTA */
+function _asSinRegistrados(coment, datos) {
+  var out = {};
+  Object.keys(coment || {}).forEach(function (k) {
+    var m = k.split('|'), v = String(coment[k] || '');
+    if (m.length === 2 && /^(OMISION|FALTA)/.test(v) && datos.some(function (r) { return String(r[0]) === m[0] && String(r[5]).toUpperCase() === m[1].toUpperCase(); })) return;
+    out[k] = coment[k];
+  });
+  return out;
+}
 function _asOmisiones(fecha, coment) {
   var out = [];
   Object.keys(coment || {}).forEach(function (k) {
@@ -565,6 +575,7 @@ function correoSemanalAsistencia() {
 /* También se puede correr a mano: enviarListaSemana('2026-11-30') */
 function _asArmarSemana(lunes, ext) {
   var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
+  if (ext && ext.coment) { var ex2 = {}; Object.keys(ext).forEach(function (k) { ex2[k] = ext[k]; }); ex2.coment = _asSinRegistrados(ext.coment, datos); ext = ex2; }   // v80
   var dias = [], resumen = [], folios = {};
   try { folios = cbMapaFolios(); } catch (e) { Logger.log('cbMapaFolios: ' + e); }   // Cambios.gs (Fase 2C)
   for (var i = 0; i < 7; i++) {
@@ -821,6 +832,7 @@ function _lisConstruirJson(ss, ahoraMs) {
     var lunes = _asMasDias(lunesEsta, -7 * k), dias = [], rows = {};
     for (var j = 1; j < L.length; j++) { if (_lisL(L[j][0]) === lunes) rows[String(L[j][1])] = L[j]; }
     var comW = _lisMezclar(rows.REVISO ? _lisJson(rows.REVISO[6]) : {}, rows.VOBO ? _lisJson(rows.VOBO[6]) : {});   // v62
+    comW = _asSinRegistrados(comW, datos);   // v80
     for (var d = 0; d < 7; d++) {
       var f = _asMasDias(lunes, d);
       if (f > hoy) { dias.push({fecha: f, firmas: 0, faltan: [], futuro: true}); continue; }
