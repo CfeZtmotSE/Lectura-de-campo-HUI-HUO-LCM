@@ -679,7 +679,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
   marcasDia = marcasDia.filter(function (x) { return x; });
   if (marcasDia.length) obs.push(marcasDia.join('; ') + '.');
   if (ext.coment && ext.coment[fecha]) obs.push(cbEsc(ext.coment[fecha]));   // 3B: comentarios de los supervisores, después de las observaciones automáticas
-  var imgF = function (x) { return x ? '<div style="height:62px"><img src="' + x + '" style="height:60px;max-width:230px"></div>' : ''; };   // v79: firma de supervisor más grande
+  var imgF = function (x) { return x ? '<div style="height:88px"><img src="' + x + '" style="height:86px;max-width:300px"></div>' : ''; };   // v79: firma de supervisor más grande
   return '<div class="pag"><table><tr><td class="enc" style="text-align:center;padding:6px"><img src="' + AS_LOGO_CFE + '" style="height:44px;width:auto"></td><td colspan="5" class="enc"><b>COMISION FEDERAL DE ELECTRICIDAD</b><br>GERENCIA REGIONAL DE TRANSMISION NORESTE<br>' +
     'ZONA DE TRANSMISION MONTERREY ORIENTE<br>LISTA DE ASISTENCIA DE SUBESTACION HUINALA</td></tr>' +
     '<tr><td colspan="6" style="text-align:center;font-size:13pt">' + dia + '</td></tr>' +
