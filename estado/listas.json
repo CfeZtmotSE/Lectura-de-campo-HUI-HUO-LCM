@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T22:39:14.216Z",
+ "generado": "2026-12-15T15:29:21.534Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -20,8 +20,17 @@
     {
      "fecha": "2026-12-15",
      "firmas": 0,
-     "faltan": [],
-     "futuro": true
+     "faltan": [
+      "Nocturno — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
+      "Nocturno — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)",
+      "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
+      "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
+      "Vespertino — Operador (le tocaba a Miguel Fraga Soto)",
+      "Vespertino — Ayudante (le tocaba a Mario García Salinas)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": []
     },
     {
      "fecha": "2026-12-16",
@@ -354,12 +363,15 @@
     "nom": "Alejandro I. Navarro Montes",
     "ts": "2026-12-14T14:41:09.113Z"
    },
-   "vobo": null,
+   "vobo": {
+    "nom": "Víctor Rendón Lira",
+    "ts": "2026-12-15T15:19:33.294Z"
+   },
    "coment": {
     "2026-12-07|GE97J": "OMISION 1 Ayudante",
     "2026-12-12|GE8LJ": "OMISION 2 Ayudante"
    },
-   "enviada": false
+   "enviada": true
   },
   {
    "lunes": "2026-11-30",
