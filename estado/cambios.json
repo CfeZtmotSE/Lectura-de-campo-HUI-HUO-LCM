@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T14:19:11.050Z",
+ "generado": "2026-12-15T14:19:11.761Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -252,7 +252,7 @@
   {
    "id": "Cmxmk1xs7ly4kf",
    "folio": "",
-   "estado": "Pendiente compañero",
+   "estado": "Vencido",
    "creado": "2026-12-14T00:49:25.829Z",
    "vence": "2026-12-15T14:09:56.682Z",
    "D": "2026-12-18",
