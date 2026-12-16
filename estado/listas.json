@@ -1,29 +1,48 @@
 {
- "generado": "2026-12-16T13:19:37.604Z",
+ "generado": "2026-12-16T20:49:15.698Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
    "dias": [
     {
      "fecha": "2026-12-14",
-     "firmas": 2,
+     "firmas": 5,
      "faltan": [
-      "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
-      "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
-      "Vespertino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Vespertino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
+      "Matutino — Operador (le tocaba a Juan José Colín Ayala)"
      ],
      "just": 0,
      "justif": [],
-     "reg": []
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9B1WX",
+       "nom": "Héctor Gutiérrez Ovalle",
+       "cubre": "Efraim Gilberto Garza Elguezabal",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1T6",
+       "nom": "Juan Eduardo Hernández Aguilar",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      }
+     ]
     },
     {
      "fecha": "2026-12-15",
-     "firmas": 4,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Nocturno — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
+     "firmas": 6,
+     "faltan": [],
      "just": 0,
      "justif": [],
      "reg": [
