@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-15T15:29:21.534Z",
+ "generado": "2026-12-16T13:19:37.604Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -19,10 +19,52 @@
     },
     {
      "fecha": "2026-12-15",
-     "firmas": 0,
+     "firmas": 4,
      "faltan": [
       "Nocturno — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Nocturno — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)",
+      "Nocturno — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "GE8LJ",
+       "nom": "Erick Hernández Zúñiga",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-16",
+     "firmas": 2,
+     "faltan": [
       "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
       "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
       "Vespertino — Operador (le tocaba a Miguel Fraga Soto)",
@@ -31,12 +73,6 @@
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-16",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-17",
