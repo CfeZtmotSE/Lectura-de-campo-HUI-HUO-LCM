@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-16T22:19:12.071Z",
+ "generado": "2026-12-16T22:29:14.880Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -308,6 +308,37 @@
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
+   "pdfNom": "",
+   "pdfCarp": ""
+  },
+  {
+   "id": "Cmxqp4mnxvvu5m",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-16T22:22:34.172Z",
+   "vence": "2026-12-24T05:00:00.000Z",
+   "D": "2026-12-24",
+   "tA": 1,
+   "nA": 3,
+   "A": "Miguel Fraga Soto",
+   "rpeA": "9B1TP",
+   "E": "2026-12-24",
+   "tB": 3,
+   "nB": 5,
+   "B": "Juan José Colín Ayala",
+   "rpeB": "9B1LR",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "Juan José Colín Ayala ya cubre 2 turnos esa semana",
+   "modif": "",
+   "cubierto": "",
+   "pagoNota": "",
+   "firmoA": true,
+   "firmoB": false,
    "pdfNom": "",
    "pdfCarp": ""
   }
