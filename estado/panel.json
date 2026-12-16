@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-16T13:19:43.397Z",
+ "generado": "2026-12-16T20:50:08.899Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -10,7 +10,7 @@
    "conPass": true,
    "fechaPass": "2026-12-06",
    "ultAsis": {
-    "fecha": "2026-12-12",
+    "fecha": "2026-12-14",
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
@@ -26,7 +26,7 @@
    "conPass": true,
    "fechaPass": "2026-12-05",
    "ultAsis": {
-    "fecha": "2026-12-12",
+    "fecha": "2026-12-14",
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
