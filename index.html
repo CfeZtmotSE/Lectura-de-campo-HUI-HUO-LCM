@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v81</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v82</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v81">
+    <input type="hidden" name="_app_version" value="v82">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3453,9 +3453,18 @@ function firmaGrande(id, flag, grosor){
   document.addEventListener("keydown", tecla);
 }
 function asLimpiarFirma(){ var cv = document.getElementById("asFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); asFirmado = false; }
+/* v81: recorta la firma y la agranda para que llene el recuadro (aunque la hayan hecho pequeña) */
+function _firmaAjustada(cv, c2){
+  var W = c2.width, H = c2.height, x2 = c2.getContext("2d"), d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+  var x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1, x, y;
+  for(y = 0; y < cv.height; y++){ for(x = 0; x < cv.width; x++){ if(d[(y * cv.width + x) * 4 + 3] > 20){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; } } }
+  if(x1 < 0){ x2.drawImage(cv, 0, 0, W, H); return; }
+  var bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(W * 0.94 / bw, H * 0.9 / bh, 5), dw = bw * k, dh = bh * k;
+  x2.drawImage(cv, x0, y0, bw, bh, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
 function _asFirmaPng(){
   var cv = document.getElementById("asFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80;
-  c2.getContext("2d").drawImage(cv, 0, 0, 250, 80); return c2.toDataURL("image/png");
+  _firmaAjustada(cv, c2); return c2.toDataURL("image/png");
 }
 
 /* ---------- envío diario (un correo por día) ---------- */
@@ -3468,7 +3477,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v81", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v82", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3869,7 +3878,7 @@ function cbValidar(c){
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
 })();
 function cbLimpiarFirma(){ var cv = document.getElementById("cbFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); cbFirmado = false; }
-function _cbFirmaPng(){ var cv = document.getElementById("cbFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80; c2.getContext("2d").drawImage(cv, 0, 0, 250, 80); return c2.toDataURL("image/png"); }
+function _cbFirmaPng(){ var cv = document.getElementById("cbFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80; _firmaAjustada(cv, c2); return c2.toDataURL("image/png"); }
 
 function cbIniciar(modo, id, rol){
   var err = document.getElementById("cbErr"); err.textContent = "";
@@ -4005,7 +4014,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v81";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v82";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4416,7 +4425,7 @@ function supCargarPng(inp){
   };
   rd.readAsDataURL(f);
 }
-function _supFirmaPng(){ var cv = document.getElementById("supFirma"), c2 = document.createElement("canvas"); c2.width = 375; c2.height = 120; c2.getContext("2d").drawImage(cv, 0, 0, 375, 120); return c2.toDataURL("image/png"); }   // v79: más resolución
+function _supFirmaPng(){ var cv = document.getElementById("supFirma"), c2 = document.createElement("canvas"); c2.width = 375; c2.height = 120; _firmaAjustada(cv, c2); return c2.toDataURL("image/png"); }   // v79: más resolución
 
 /* ---------- autorizar / rechazar ---------- */
 function supIdsMarcados(){ return supPendientes().filter(function(c){ return supSel[c.id]; }).map(function(c){ return c.id; }); }
@@ -4530,7 +4539,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v81";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v82";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
