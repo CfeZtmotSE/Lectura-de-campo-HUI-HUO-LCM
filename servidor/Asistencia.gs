@@ -98,6 +98,7 @@ function procesarAsistencia() {
   try { procesarCambios(); } catch (e) { Logger.log('procesarCambios: ' + e); } // Cambios.gs (Fase 2B)
   if (hayAsis || cambioListas) { try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); } }
   _asProcesarCambiosHoja(ss);
+  try { _asRevisarPendiente(); } catch (e) { Logger.log('_asRevisarPendiente: ' + e); }   // v82: aviso de lista que llega tarde
   // v46: _asPublicarJson no hace commit si no hubo cambios, así que se puede llamar siempre (también recoge ediciones manuales del Sheet)
   try { publicarUsuarios(); } catch (e) { Logger.log('publicarUsuarios: ' + e); }
   try { publicarPanel(); } catch (e) { Logger.log('publicarPanel: ' + e); }
@@ -549,18 +550,30 @@ function _asNomFijo(rpe) { var fx = AS_FIJOS.filter(function (x) { return x[0] =
 function revisarAsistenciaDiaria() {
   procesarAsistencia();
   try { publicarListas(); } catch (e) { Logger.log('publicarListas: ' + e); }
-  var ayer = _asMasDias(_asF(new Date()), -1);
+  PropertiesService.getScriptProperties().setProperty('asRevisar', _asMasDias(_asF(new Date()), -1));   // v82
+  _asRevisarPendiente();
+}
+/* v82: la lista del día anterior se revisa a las 9:00 y cada vez que llegan correos. Si a las 12:00 no ha llegado, se avisa;
+   si llega después del aviso, se manda «ya llegó». El análisis de firmas faltantes se hace cuando la lista llega. */
+function _asRevisarPendiente() {
+  var pr = PropertiesService.getScriptProperties(), d = pr.getProperty('asRevisar'); if (!d) return;
   var datos = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(AS_HOJA).getDataRange().getValues();
-  var ent = _asEntradasDia(ayer, datos);
+  var ent = _asEntradasDia(d, datos), avisado = pr.getProperty('asAvisado') === d;
   if (!ent.length) {
-    MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI: no llegó la lista del ' + ayer,
-      'No llegó la lista de asistencia del ' + ayer + '.\n\nPuede ser que la PC de operadores no tenga internet o que nadie haya registrado su entrada. La lista se envía sola en cuanto la PC se conecte.');
+    if (!avisado && +Utilities.formatDate(new Date(), _asTz(), 'H') >= 12) {
+      MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI: no llegó la lista del ' + d,
+        'A las 12:00 todavía no llega la lista de asistencia del ' + d + '.\n\nPuede ser que la PC de operadores esté apagada, sin internet o con la página cerrada. La lista se envía sola en cuanto la página se abra con internet; te llegará un correo de «ya llegó» cuando eso pase.');
+      pr.setProperty('asAvisado', d);
+    }
     return;
   }
-  var a = _asAnalizar(ayer, ent, [], _asEntradasDia(_asMasDias(ayer, -1), datos));
-  if (a.faltan.length) {
-    MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI ' + ayer + ': faltan ' + a.faltan.length + ' firma(s)',
-      'Lista de asistencia del ' + ayer + ': ' + a.firmas + ' de 6 firmas.\n\nFaltan:\n- ' + a.faltan.join('\n- ') +
+  pr.deleteProperty('asRevisar'); pr.deleteProperty('asAvisado');
+  var a = _asAnalizar(d, ent, [], _asEntradasDia(_asMasDias(d, -1), datos));
+  if (avisado) MailApp.sendEmail(AS_CORREO, '✔ ASISTENCIA HUI: ya llegó la lista del ' + d,
+    'Ya llegó la lista de asistencia del ' + d + ' (' + ent.length + ' registro(s), ' + a.firmas + ' de 6 firmas).' + (a.faltan.length ? '\n\nFaltan:\n- ' + a.faltan.join('\n- ') : ''));
+  else if (a.faltan.length) {
+    MailApp.sendEmail(AS_CORREO, '⚠ ASISTENCIA HUI ' + d + ': faltan ' + a.faltan.length + ' firma(s)',
+      'Lista de asistencia del ' + d + ': ' + a.firmas + ' de 6 firmas.\n\nFaltan:\n- ' + a.faltan.join('\n- ') +
       (a.dobla ? '\n\nNadie registró el turno nocturno: se tomó como DOBLE TURNO de la pareja de la tarde del día anterior.' : ''));
   }
 }
