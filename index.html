@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v80</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v81</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v80">
+    <input type="hidden" name="_app_version" value="v81">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -2935,7 +2935,7 @@ async function generarPDF(datos){
   </div>
   <div id="asBloqueFirma"><label>Firma (con el dedo o el mouse)</label>
   <canvas id="asFirma" width="500" height="160"></canvas>
-  <div style="text-align:right;"><a href="javascript:void(0)" onclick="asLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div></div>
+  <div style="text-align:right;"><a href="javascript:void(0)" onclick="firmaGrande('asFirma','asFirmado',5)" style="color:var(--accent2); font-size:.85rem; margin-right:14px;">🖊 Firmar en pantalla completa</a><a href="javascript:void(0)" onclick="asLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div></div>
   <div class="as-err" id="asErr"></div>
   <div style="display:flex; gap:8px; margin-top:12px;">
     <button class="as-btn" id="asGuardar" onclick="asGuardar()" style="flex:1;">Registrar</button>
@@ -3425,6 +3425,33 @@ function _asAplicarNuevas(){
   cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0033cc"; ctx.stroke(); asFirmado = true; ev.preventDefault(); });
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
 })();
+/* v81: firmar en pantalla completa (para la tableta con lápiz): se firma en grande y se pasa al recuadro original */
+function firmaGrande(id, flag, grosor){
+  var orig = document.getElementById(id); if(!orig) return;
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#1b2430;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;";
+  var w = Math.min(window.innerWidth - 20, (window.innerHeight - 90) * 500 / 160), h = Math.round(w * 160 / 500); w = Math.round(w);
+  var tit = document.createElement("div"); tit.style.cssText = "color:#fff;font:600 1.1rem Arial;"; tit.textContent = "Firma dentro del recuadro blanco";
+  var cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.style.cssText = "background:#fff;border-radius:6px;touch-action:none;cursor:crosshair;width:" + w + "px;height:" + h + "px;";
+  var ctx = cv.getContext("2d"), pint = false, hay = false, esc = w / 500;
+  ctx.drawImage(orig, 0, 0, w, h);
+  function pos(ev){ var r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height}; }
+  cv.addEventListener("pointerdown", function(ev){ pint = true; var p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  cv.addEventListener("pointermove", function(ev){ if(!pint) return; var p = pos(ev); ctx.lineTo(p.x, p.y); ctx.lineWidth = grosor * esc; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0033cc"; ctx.stroke(); hay = true; ev.preventDefault(); });
+  ["pointerup","pointercancel"].forEach(function(n){ cv.addEventListener(n, function(){ pint = false; }); });
+  var bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:12px;";
+  function bot(txt, bg, fn){ var b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.style.cssText = "font:600 1rem Arial;padding:10px 22px;border:0;border-radius:6px;cursor:pointer;color:#fff;background:" + bg; b.onclick = fn; bar.appendChild(b); }
+  function cerrar(){ document.removeEventListener("keydown", tecla); if(ov.parentNode) ov.parentNode.removeChild(ov); }
+  function tecla(ev){ if(ev.key === "Escape") cerrar(); }
+  bot("Borrar", "#6b7280", function(){ ctx.clearRect(0, 0, w, h); hay = false; });
+  bot("Cancelar", "#b91c1c", cerrar);
+  bot("✔ Listo", "#15803d", function(){
+    var o = orig.getContext("2d"); o.clearRect(0, 0, orig.width, orig.height); o.drawImage(cv, 0, 0, orig.width, orig.height);
+    if(hay) window[flag] = true; cerrar();
+  });
+  ov.appendChild(tit); ov.appendChild(cv); ov.appendChild(bar); document.body.appendChild(ov);
+  document.addEventListener("keydown", tecla);
+}
 function asLimpiarFirma(){ var cv = document.getElementById("asFirma"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); asFirmado = false; }
 function _asFirmaPng(){
   var cv = document.getElementById("asFirma"), c2 = document.createElement("canvas"); c2.width = 250; c2.height = 80;
@@ -3441,7 +3468,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v80", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v81", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -3519,7 +3546,7 @@ setTimeout(asEnviarPendientes, 4000);
   <input type="password" id="cbPass" autocomplete="off">
   <div id="cbBloqFirma"><label>Firma (con el dedo o el mouse)</label>
   <canvas id="cbFirma" width="500" height="160"></canvas>
-  <div style="text-align:right;"><a href="javascript:void(0)" onclick="cbLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div></div>
+  <div style="text-align:right;"><a href="javascript:void(0)" onclick="firmaGrande('cbFirma','cbFirmado',5)" style="color:var(--accent2); font-size:.85rem; margin-right:14px;">🖊 Firmar en pantalla completa</a><a href="javascript:void(0)" onclick="cbLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div></div>
   <div id="cbBloqMotivo" style="display:none;"><label>Justificación (obligatoria)</label><textarea id="cbMotivo" rows="3" style="width:100%;box-sizing:border-box;padding:8px;font-size:1rem;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--text);"></textarea></div>
   <div class="as-err" id="cbModalErr"></div>
   <div style="display:flex; gap:8px; margin-top:12px;">
@@ -3978,7 +4005,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v80";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v81";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4174,7 +4201,7 @@ setTimeout(cbEnviarPendientes, 5000);
   <div id="supBloqueFirma">
     <label id="supLblFirma">Firma (con el dedo o el mouse) — una sola para todos los seleccionados</label>
     <canvas id="supFirma" width="500" height="160"></canvas>
-    <div style="text-align:right;"><a href="javascript:void(0)" onclick="supLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div>
+    <div style="text-align:right;"><a href="javascript:void(0)" onclick="firmaGrande('supFirma','supFirmado',9)" style="color:var(--accent2); font-size:.85rem; margin-right:14px;">🖊 Firmar en pantalla completa</a><a href="javascript:void(0)" onclick="supLimpiarFirma()" style="color:var(--accent2); font-size:.85rem;">Borrar firma</a></div>
     <div id="supPngBox" style="display:none; margin-top:6px;">
       <label for="supFirmaArchivo">📎 O adjunta una imagen de tu firma (PNG o JPG, fondo blanco o transparente)</label>
       <input type="file" id="supFirmaArchivo" accept="image/png,image/jpeg" onchange="supCargarPng(this)">
@@ -4503,7 +4530,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v80";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v81";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
