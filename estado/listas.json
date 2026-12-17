@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-16T20:49:15.698Z",
+ "generado": "2026-12-17T15:39:15.449Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -96,8 +96,17 @@
     {
      "fecha": "2026-12-17",
      "firmas": 0,
-     "faltan": [],
-     "futuro": true
+     "faltan": [
+      "Nocturno — Operador (le tocaba a Jorge A. Tijerina Llera)",
+      "Nocturno — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
+      "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
+      "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
+      "Vespertino — Operador (le tocaba a Miguel Fraga Soto)",
+      "Vespertino — Ayudante (le tocaba a Mario García Salinas)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": []
     },
     {
      "fecha": "2026-12-18",
