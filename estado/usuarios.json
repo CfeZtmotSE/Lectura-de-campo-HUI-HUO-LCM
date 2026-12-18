@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14T12:29:13.041Z",
+ "generado": "2026-12-18T16:03:55.573Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -8,7 +8,11 @@
    "rol": "operador",
    "salt": "5e02d73ce2c7a2291c63915adc5ba199",
    "hash": "90ed98cdbb38caf5b93163e7affca892eef62f5c0420a5f37c30f7ffbba5272c",
-   "it": 20000
+   "it": 20000,
+   "vac": {
+    "d": "2026-12-19",
+    "h": "2027-01-03"
+   }
   },
   {
    "rpe": "9B1WX",
@@ -17,7 +21,13 @@
    "rol": "operador",
    "salt": "46f496fbd9f7df9c173ea57cef46218d",
    "hash": "f3e9564a88b17c8986e10efa2d6fde0b2e1d4a77a753e169362ea4f9bb59d368",
-   "it": 20000
+   "it": 20000,
+   "pt": {
+    "p": "Operador",
+    "d": "2026-12-19",
+    "h": "2027-01-03",
+    "c": "9B1T6"
+   }
   },
   {
    "rpe": "9B1LR",
