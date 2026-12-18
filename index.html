@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v83</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v84</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v83">
+    <input type="hidden" name="_app_version" value="v84">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3479,7 +3479,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v83", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v84", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -4017,7 +4017,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v83";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v84";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4189,7 +4189,8 @@ setTimeout(cbEnviarPendientes, 5000);
       <button type="button" id="supTabCub" class="as-btn sec" style="flex:1;padding:8px;" onclick="supTmpModo('cub')">🔁 Cubre otro puesto</button>
     </div>
     <div id="supTmpVac">
-      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Vacaciones del</label><input type="date" id="supVacD" onchange="supTmpRegreso()"></div><div style="flex:1;"><label>Al</label><input type="date" id="supVacH" onchange="supTmpRegreso()"></div></div>
+      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Vacaciones del</label><input type="date" id="supVacD" onchange="supDiasCalc('vac','D')"></div><div style="flex:1;"><label>Días (turnos)</label><input type="number" min="1" max="60" id="supVacN" placeholder="ej. 10" oninput="supDiasCalc('vac','N')"></div><div style="flex:1;"><label>Al</label><input type="date" id="supVacH" onchange="supDiasCalc('vac','H')"></div></div>
+      <p class="as-nota" style="margin:2px 0;">Pon la fecha de inicio y los días: el sistema cuenta solo los días que le tocan por rol y calcula el último día y su regreso.</p>
       <p id="supTmpReg" class="as-info" style="margin:6px 0;"></p>
       <label>¿Quién lo cubre? (opcional)</label>
       <select id="supTmpCubre"></select>
@@ -4198,9 +4199,10 @@ setTimeout(cbEnviarPendientes, 5000);
     <div id="supTmpCub" style="display:none;">
       <label>Cubre el puesto de</label>
       <select id="supTmpPue"><option value="Operador">Operador</option><option value="Ayudante">Ayudante</option></select>
-      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Desde</label><input type="date" id="supTmpD"></div><div style="flex:1;"><label>Hasta</label><input type="date" id="supTmpH"></div></div>
+      <div style="display:flex;gap:8px;"><div style="flex:1;"><label>Desde</label><input type="date" id="supTmpD" onchange="supDiasCalc('cub','D')"></div><div style="flex:1;"><label>Días (turnos)</label><input type="number" min="1" max="60" id="supTmpN" placeholder="ej. 10" oninput="supDiasCalc('cub','N')"></div><div style="flex:1;"><label>Hasta</label><input type="date" id="supTmpH" onchange="supDiasCalc('cub','H')"></div></div>
+      <p id="supTmpCubReg" class="as-nota" style="margin:2px 0;">Los días se cuentan con el rol de la persona a la que cubre (o con el suyo si no eliges a nadie).</p>
       <label>¿A quién cubre? (opcional)</label>
-      <select id="supTmpEn"></select>
+      <select id="supTmpEn" onchange="supDiasCalc('cub', document.getElementById('supTmpN').value ? 'N' : 'H')"></select>
       <p class="as-nota">Si eliges a alguien, en esas fechas trabaja su rol y aparece en Incidencias como su cobertura.</p>
     </div>
     <p class="as-nota">Para quitarlo, borra las fechas y confirma.</p>
@@ -4542,7 +4544,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v83";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v84";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
@@ -4989,7 +4991,7 @@ function supVacAbrir(rpe, cancelar){
   supAdmAbrir("temporal", rpe); supTmpModo("vac"); supTmpRegreso();
   if(!cancelar) return;
   var x = _asUsuario(rpe) || {};
-  document.getElementById("supVacD").value = ""; document.getElementById("supVacH").value = ""; document.getElementById("supTmpCubre").value = ""; supTmpRegreso();
+  document.getElementById("supVacD").value = ""; document.getElementById("supVacH").value = ""; document.getElementById("supVacN").value = ""; document.getElementById("supTmpCubre").value = ""; supTmpRegreso();
   document.getElementById("supResumen").textContent = "Cancelar las vacaciones de " + x.nom + (x.vac ? " (del " + x.vac.d + " al " + x.vac.h + ")" : "") + ". Si alguien lo cubría, se le quita el puesto temporal de esas fechas.";
 }
 function _supIncRegreso(u){
@@ -5005,6 +5007,21 @@ function supTmpModo(m){
   document.getElementById("supTmpCub").style.display = m === "cub" ? "block" : "none";
   document.getElementById("supTabVac").className = "as-btn" + (m === "vac" ? "" : " sec");
   document.getElementById("supTabCub").className = "as-btn" + (m === "cub" ? "" : " sec");
+}
+/* v84: días de vacaciones / cobertura contados por turnos del rol (no días de calendario) */
+function _supTrabaja(nom, f){ var n = _norm(nom); for(var t = 1; t <= 3; t++){ var e = asEsperados(f, t); if(e && (_norm(e.op) === n || _norm(e.ay) === n)) return true; } return false; }
+function _supFinPorTurnos(nom, desde, n){ var c = 0; for(var i = 0; i < 200; i++){ var f = _sumarDias(desde, i); if(_supTrabaja(nom, f) && ++c >= n) return f; } return ""; }
+function _supTurnosEntre(nom, d, h){ var c = 0; for(var f = d, i = 0; f <= h && i < 400; f = _sumarDias(f, 1), i++) if(_supTrabaja(nom, f)) c++; return c; }
+function supDiasCalc(m, que){
+  var D = document.getElementById(m === "vac" ? "supVacD" : "supTmpD"), N = document.getElementById(m === "vac" ? "supVacN" : "supTmpN"), H = document.getElementById(m === "vac" ? "supVacH" : "supTmpH");
+  var u = supAdm ? _asUsuario(supAdm.obj) : null, nom = u ? u.nom : "";
+  if(m === "cub"){ var en = document.getElementById("supTmpEn").value, y = en ? _asUsuario(en) : null; if(y) nom = y.nom; }
+  if(nom){
+    var n = parseInt(N.value, 10);
+    if((que === "N" || que === "D") && D.value && n > 0){ var fin = _supFinPorTurnos(nom, D.value, n); if(fin) H.value = fin; }
+    else if((que === "H" || que === "D") && D.value && H.value && H.value >= D.value) N.value = _supTurnosEntre(nom, D.value, H.value);
+  }
+  if(m === "vac") supTmpRegreso();
 }
 /* Día en que regresa: primer turno que le toca por rol después del último día de vacaciones */
 function supTmpRegreso(){
@@ -5044,7 +5061,7 @@ function supAdmAbrir(op, obj){
     var x = _asUsuario(obj) || {};
     document.getElementById("supTmpPue").value = x.pt ? x.pt.p : (x.pue === "Operador" ? "Ayudante" : "Operador");
     document.getElementById("supTmpD").value = x.pt ? x.pt.d : ""; document.getElementById("supTmpH").value = x.pt ? x.pt.h : "";
-    document.getElementById("supVacD").value = x.vac ? x.vac.d : ""; document.getElementById("supVacH").value = x.vac ? x.vac.h : "";
+    document.getElementById("supVacD").value = x.vac ? x.vac.d : ""; document.getElementById("supVacH").value = x.vac ? x.vac.h : ""; document.getElementById("supVacN").value = ""; document.getElementById("supTmpN").value = ""; if(x.vac) supDiasCalc("vac", "H");
     var cs = document.getElementById("supTmpCubre");
     cs.innerHTML = '<option value="">— Nadie / lo veo después —</option>' + asUsuarios.filter(function(y){ return y.rpe !== x.rpe && y.rol !== "supervisor"; })
       .map(function(y){ return '<option value="' + _panEsc(y.rpe) + '">' + _panEsc(y.nom) + " (" + _panEsc(y.pue) + ")</option>"; }).join("");
@@ -5052,7 +5069,7 @@ function supAdmAbrir(op, obj){
     var en = document.getElementById("supTmpEn");   // v64: a quién cubre (modo "Cubre otro puesto")
     en.innerHTML = '<option value="">— Nadie en particular —</option>' + asUsuarios.filter(function(y){ return y.rpe !== x.rpe && y.rol !== "supervisor"; })
       .map(function(y){ return '<option value="' + _panEsc(y.rpe) + '">' + _panEsc(y.nom) + " (" + _panEsc(y.pue) + ")</option>"; }).join("");
-    en.value = x.pt && x.pt.c ? x.pt.c : "";
+    en.value = x.pt && x.pt.c ? x.pt.c : ""; if(x.pt && x.pt.d) supDiasCalc("cub", "H");   // v84
     supTmpModo(x.pt && !x.vac ? "cub" : "vac"); supTmpRegreso();
   }
   supAdm = {op: op, obj: obj}; supModo = "admin";
