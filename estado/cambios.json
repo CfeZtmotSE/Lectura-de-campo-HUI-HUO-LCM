@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T13:09:16.035Z",
+ "generado": "2026-12-18T15:59:12.265Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -282,8 +282,8 @@
   },
   {
    "id": "Cmxqp24car0967",
-   "folio": "",
-   "estado": "Pendiente autorización",
+   "folio": "0009",
+   "estado": "Autorizado",
    "creado": "2026-12-16T22:20:37.113Z",
    "vence": "2026-12-17T22:20:37.113Z",
    "D": "2026-12-22",
@@ -296,8 +296,8 @@
    "nB": 3,
    "B": "Juan José Colín Ayala",
    "rpeB": "9B1LR",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-18T15:56:57.125Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
@@ -314,9 +314,9 @@
   {
    "id": "Cmxqp4mnxvvu5m",
    "folio": "",
-   "estado": "Pendiente supervisor",
+   "estado": "Pendiente compañero",
    "creado": "2026-12-16T22:22:34.172Z",
-   "vence": "2026-12-24T05:00:00.000Z",
+   "vence": "2026-12-19T15:56:57.125Z",
    "D": "2026-12-24",
    "tA": 1,
    "nA": 3,
@@ -327,8 +327,8 @@
    "nB": 5,
    "B": "Juan José Colín Ayala",
    "rpeB": "9B1LR",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-18T15:56:57.125Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
