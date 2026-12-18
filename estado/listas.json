@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-17T18:29:46.096Z",
+ "generado": "2026-12-18T13:09:22.916Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -110,6 +110,47 @@
     },
     {
      "fecha": "2026-12-17",
+     "firmas": 6,
+     "faltan": [],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-18",
      "firmas": 2,
      "faltan": [
       "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
@@ -120,12 +161,6 @@
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-18",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-19",
