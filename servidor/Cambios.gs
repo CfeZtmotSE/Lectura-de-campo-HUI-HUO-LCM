@@ -128,6 +128,7 @@ function cbAplicarAccion(ctx, a) {
   if (a.accion === 'cancelar') return cbCancelar(ctx, a);   // v49 (v61: también A o B)
   if (a.accion === 'modificar') return cbModificar(ctx, a);   // v61
   if (a.accion === 'firmar') return cbFirmar(ctx, a);
+  if (a.accion === 'reactivar') return cbReactivar(ctx, a);   // v86: el supervisor reactiva un cambio vencido
   if (a.accion === 'pago') return cbMarcarPago(ctx, a);       // v72: el supervisor marca el pago a mano         // v61: firmas de A y B después de una modificación
   return {msg: 'acción desconocida'};
 }
@@ -489,6 +490,27 @@ function cbMarcarPago(ctx, a) {
   ctx.h.getRange(i + 1, CB_I['Pago'] + 1).setValue(val);
   ctx.h.getRange(i + 1, CB_I['Nota pago'] + 1).setValue(txt);
   f[CB_I['Pago']] = val; f[CB_I['Nota pago']] = txt;
+  return {cambio: true};
+}
+/* v86: un supervisor reactiva un cambio Vencido: vuelve a quedar pendiente de firma(s) por 48 horas (aunque el turno ya haya pasado) */
+function cbReactivar(ctx, a) {
+  var u = cbUsuario(ctx, a.rpe);
+  if (!u || String(u[4]) !== 'supervisor' || !u[5]) return {msg: 'quien reactiva no es supervisor activo: ' + a.rpe};
+  if (!_supVerificar(a, ctx.usr)) return {msg: 'reactivación RECHAZADA por el servidor (llave/prueba): ' + a.rpe};
+  if (!Array.isArray(a.ids) || a.ids.length !== 1) return {msg: 'lista de cambios inválida'};
+  if (isNaN(Date.parse(a.ts))) return {msg: 'fecha inválida'};
+  var i = ctx.por[String(a.ids[0])];
+  if (i === undefined) return {espera: true};
+  var f = ctx.v[i];
+  if (f[CB_I['Estado']] !== 'Vencido') return {};   // reenvío o ya no está vencido: se ignora
+  var est = String(f[CB_I['Modifica']] || '') ? 'Pendiente firmas' : 'Pendiente compañero';
+  var vence = new Date(Date.parse(a.ts) + 48 * 3600000).toISOString();
+  var sup = cbSupervisor(a.rpe), quien = sup ? sup[1] : String(u[1]), nota = String(a.motivo || '').trim().slice(0, 300);
+  var txt = 'Reactivado por ' + quien + ' (' + _asF(new Date(Date.parse(a.ts))) + ')' + (nota ? ': ' + nota : '');
+  ctx.h.getRange(i + 1, CB_I['Estado'] + 1).setValue(est);
+  ctx.h.getRange(i + 1, CB_I['Vence'] + 1).setValue(vence);
+  ctx.h.getRange(i + 1, CB_I['Motivo rechazo'] + 1).setValue(txt);
+  f[CB_I['Estado']] = est; f[CB_I['Vence']] = vence; f[CB_I['Motivo rechazo']] = txt;
   return {cambio: true};
 }
 /* v49: un supervisor cancela un cambio (por error al capturarlo). Queda en la hoja como 'Cancelado' con quién, cuándo y motivo. */
