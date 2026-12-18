@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T16:55:35.992Z",
+ "generado": "2026-12-18T19:09:11.188Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -344,8 +344,8 @@
   },
   {
    "id": "Cmxt7ujdh3ib8s",
-   "folio": "",
-   "estado": "Pendiente compañero",
+   "folio": "0010",
+   "estado": "Autorizado",
    "creado": "2026-12-18T16:42:08.405Z",
    "vence": "2026-12-19T16:51:15.483Z",
    "D": "2026-12-19",
@@ -369,7 +369,7 @@
    "cubierto": "",
    "pagoNota": "",
    "firmoA": true,
-   "firmoB": false,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   }
