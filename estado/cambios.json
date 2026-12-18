@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T21:29:07.599Z",
+ "generado": "2026-12-18T21:59:20.830Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -189,8 +189,8 @@
   },
   {
    "id": "Cmxjhrul6k54l0",
-   "folio": "",
-   "estado": "Pendiente compañero",
+   "folio": "0013",
+   "estado": "Autorizado",
    "creado": "2026-12-11T21:22:17.368Z",
    "vence": "2026-12-20T21:27:41.922Z",
    "D": "2026-12-18",
@@ -214,7 +214,7 @@
    "cubierto": "",
    "pagoNota": "",
    "firmoA": true,
-   "firmoB": false,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   },
@@ -251,8 +251,8 @@
   },
   {
    "id": "Cmxmk1xs7ly4kf",
-   "folio": "",
-   "estado": "Pendiente compañero",
+   "folio": "0011",
+   "estado": "Autorizado",
    "creado": "2026-12-14T00:49:25.829Z",
    "vence": "2026-12-20T21:27:26.880Z",
    "D": "2026-12-18",
@@ -276,7 +276,7 @@
    "cubierto": "",
    "pagoNota": "",
    "firmoA": true,
-   "firmoB": false,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   },
@@ -313,8 +313,8 @@
   },
   {
    "id": "Cmxqp4mnxvvu5m",
-   "folio": "",
-   "estado": "Pendiente compañero",
+   "folio": "0012",
+   "estado": "Autorizado",
    "creado": "2026-12-16T22:22:34.172Z",
    "vence": "2026-12-19T15:56:57.125Z",
    "D": "2026-12-24",
@@ -338,7 +338,7 @@
    "cubierto": "",
    "pagoNota": "",
    "firmoA": true,
-   "firmoB": false,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   },
