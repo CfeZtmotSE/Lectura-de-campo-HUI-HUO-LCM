@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T19:09:11.188Z",
+ "generado": "2026-12-18T21:29:07.599Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -190,9 +190,9 @@
   {
    "id": "Cmxjhrul6k54l0",
    "folio": "",
-   "estado": "Vencido",
+   "estado": "Pendiente compañero",
    "creado": "2026-12-11T21:22:17.368Z",
-   "vence": "2026-12-13T22:21:24.839Z",
+   "vence": "2026-12-20T21:27:41.922Z",
    "D": "2026-12-18",
    "tA": 1,
    "nA": 2,
@@ -207,7 +207,7 @@
    "fechaAut": "2026-12-12T22:21:24.839Z",
    "autorizo2": "",
    "fechaAut2": "",
-   "motivo": "",
+   "motivo": "Reactivado por Alejandro I. Navarro Montes (2026-12-18)",
    "pago": "Pendiente",
    "especial": "Mario García Salinas ya cubre 2 turnos en la semana del día 2026-12-19",
    "modif": "",
@@ -252,9 +252,9 @@
   {
    "id": "Cmxmk1xs7ly4kf",
    "folio": "",
-   "estado": "Vencido",
+   "estado": "Pendiente compañero",
    "creado": "2026-12-14T00:49:25.829Z",
-   "vence": "2026-12-15T14:09:56.682Z",
+   "vence": "2026-12-20T21:27:26.880Z",
    "D": "2026-12-18",
    "tA": 3,
    "nA": 4,
@@ -269,7 +269,7 @@
    "fechaAut": "2026-12-14T14:09:56.682Z",
    "autorizo2": "",
    "fechaAut2": "",
-   "motivo": "",
+   "motivo": "Reactivado por Alejandro I. Navarro Montes (2026-12-18)",
    "pago": "Pendiente",
    "especial": "Efraim Gilberto Garza Elguezabal ya cubre 2 turnos esa semana",
    "modif": "",
