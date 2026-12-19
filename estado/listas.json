@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T13:09:22.916Z",
+ "generado": "2026-12-19T12:59:21.036Z",
  "semanas": [
   {
    "lunes": "2026-12-14",
@@ -151,22 +151,73 @@
     },
     {
      "fecha": "2026-12-18",
+     "firmas": 6,
+     "faltan": [],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 1,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 1,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-19",
      "firmas": 2,
      "faltan": [
-      "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
-      "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
+      "Matutino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
+      "Matutino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)",
       "Vespertino — Operador (le tocaba a Miguel Fraga Soto)",
       "Vespertino — Ayudante (le tocaba a Mario García Salinas)"
      ],
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-19",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-20",
