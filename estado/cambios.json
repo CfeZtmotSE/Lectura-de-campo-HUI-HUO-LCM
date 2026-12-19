@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-18T22:49:12.518Z",
+ "generado": "2026-12-19T12:59:15.366Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -177,7 +177,7 @@
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
-   "pago": "Pendiente",
+   "pago": "Pagado",
    "especial": "",
    "modif": "",
    "cubierto": "Cubierto",
@@ -211,7 +211,7 @@
    "pago": "Pendiente",
    "especial": "Mario García Salinas ya cubre 2 turnos en la semana del día 2026-12-19",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "Cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
@@ -273,7 +273,7 @@
    "pago": "Pendiente",
    "especial": "Efraim Gilberto Garza Elguezabal ya cubre 2 turnos esa semana",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "Cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
