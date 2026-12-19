@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-19T13:39:13.712Z",
+ "generado": "2026-12-19T21:39:16.536Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -182,7 +182,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 1,
+   "cambiosMes": 2,
    "rechazos": 0
   }
  ],
