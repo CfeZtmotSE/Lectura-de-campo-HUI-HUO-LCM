@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-19T21:39:13.397Z",
+ "generado": "2026-12-20T16:19:11.634Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -208,7 +208,7 @@
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "Reactivado por Alejandro I. Navarro Montes (2026-12-18)",
-   "pago": "Pendiente",
+   "pago": "Pagado",
    "especial": "Mario García Salinas ya cubre 2 turnos en la semana del día 2026-12-19",
    "modif": "",
    "cubierto": "Cubierto",
@@ -366,7 +366,7 @@
    "pago": "Pendiente",
    "especial": "se pidió con menos de 24 horas de anticipación",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "Cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
