@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-20T16:19:11.634Z",
+ "generado": "2026-12-20T16:29:09.575Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -406,8 +406,8 @@
   },
   {
    "id": "Cmxuxtf1z6sfez",
-   "folio": "",
-   "estado": "Pendiente autorización",
+   "folio": "0015",
+   "estado": "Autorizado",
    "creado": "2026-12-19T21:36:52.341Z",
    "vence": "2026-12-20T21:36:52.341Z",
    "D": "2026-12-22",
@@ -420,8 +420,8 @@
    "nB": 3,
    "B": "Alan Zuñiga Castillo",
    "rpeB": "9MCTE",
-   "autorizo": "",
-   "fechaAut": "",
+   "autorizo": "Alejandro I. Navarro Montes",
+   "fechaAut": "2026-12-20T16:28:08.773Z",
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
