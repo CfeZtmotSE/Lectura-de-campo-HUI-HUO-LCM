@@ -521,10 +521,44 @@ function _asYaHora(fecha, h) {
   var hoy = _asF(new Date());
   return fecha < hoy || (fecha === hoy && +Utilities.formatDate(new Date(), _asTz(), 'H') >= h);
 }
+/* v88: cambios económicos autorizados: quién viene (rpe) y por quién (nombre normalizado) en cada fecha y turno */
+function _asCambiosAut() {
+  var out = [];
+  try {
+    var h = SpreadsheetApp.openById(AS_SHEET_ID).getSheetByName(CB_HOJA); if (!h) return out;
+    var v = h.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) {
+      if (v[i][CB_I['Estado']] !== 'Autorizado') continue;
+      var c = cbFilaACambio(v[i]);
+      out.push({f: cbFechaCelda(c.D), t: +c.tA, rpe: String(c.rpeB).toUpperCase(), por: _asNorm(c.A)});   // en D, B trabaja el turno de A
+      out.push({f: cbFechaCelda(c.E), t: +c.tB, rpe: String(c.rpeA).toUpperCase(), por: _asNorm(c.B)});   // en E, A trabaja el turno de B
+    }
+  } catch (e) { Logger.log('_asCambiosAut: ' + e); }
+  return out;
+}
+/* v88: doble turno de UNA persona respaldado por un cambio autorizado (aunque su compañero sí haya firmado el turno).
+   Nocturno: se quedó de la tarde del día anterior. Matutino: se quedó del nocturno. */
+function _asDoblesPorCambio(fecha, ent, entAnt, cam) {
+  var out = [];
+  (cam || []).forEach(function (c) {
+    if (c.f !== fecha || (c.t !== 1 && c.t !== 2)) return;
+    if (c.t === 2 && !_asYaHora(fecha, 11)) return;
+    var es = function (e) { return String(e.rpe).toUpperCase() === c.rpe; };
+    if (ent.some(function (e) { return e.t === c.t && es(e); })) return;   // sí firmó ese turno
+    var reg = (c.t === 1 ? entAnt.filter(function (e) { return e.t === 3 && es(e); }) : ent.filter(function (e) { return e.t === 1 && es(e); }))[0];
+    if (!reg) return;
+    var esp = _asEsperados(fecha, c.t);
+    var pue = esp && _asNorm(esp.op) === c.por ? 'Operador' : esp && _asNorm(esp.ay) === c.por ? 'Ayudante' : reg.pue;
+    if (ent.some(function (e) { return e.t === c.t && e.pue === pue; })) return;   // el puesto ya tiene firma
+    out.push({t: c.t, pue: pue, por: c.por, reg: reg});
+  });
+  return out;
+}
 /* v66: el turno 1 del día X es la noche que TERMINA el día X (23:00 del día anterior a 07:00). entAnt = registros del día anterior:
    si nadie registró el nocturno, lo dobla la pareja de la tarde del día anterior. */
-function _asAnalizar(fecha, ent, om, entAnt) {
+function _asAnalizar(fecha, ent, om, entAnt, cam) {
   entAnt = entAnt || [];
+  var doblaC = _asDoblesPorCambio(fecha, ent, entAnt, cam || _asCambiosAut());   // v88
   om = om || [];
   var doblaReal = !ent.some(function (e) { return e.t === 1; });   // v76: el doble turno se decide con registros reales (no con omisiones)
   var ent0 = ent, doblaM = !ent.some(function (e) { return e.t === 2; }) && !om.some(function (o) { return +o.t === 2 && (!o.tipo || o.tipo === 'OMISION'); }) && ent.some(function (e) { return e.t === 1; }) && _asYaHora(fecha, 11);   // v87: nocturno que se queda al matutino
@@ -538,13 +572,14 @@ function _asAnalizar(fecha, ent, om, entAnt) {
       var hay = ent.filter(function (e) { return e.t === t && e.pue === p; }).length;
       if (!hay && t === 1 && dobla) hay = entAnt.filter(function (e) { return e.t === 3 && e.pue === p; }).length;
       if (!hay && t === 2 && doblaM) hay = ent0.filter(function (e) { return e.t === 1 && e.pue === p; }).length;   // v87
+      if (!hay) hay = doblaC.filter(function (x) { return x.t === t && x.pue === p; }).length;   // v88
       var jj = just.filter(function (o) { return o.t === t && o.pue === p; });
       if (hay) firmas++;
       else if (jj.length) justif.push(AS_TURNOS[t][0] + ' — ' + p + ': ' + jj.map(function (o) { return (o.tipo === 'FALTA' ? 'falta' : 'cobertura') + ' de ' + _asNomFijo(o.rpe); }).join(', '));
       else faltan.push(AS_TURNOS[t][0] + ' — ' + p + (esp ? ' (le tocaba a ' + (p === 'Operador' ? esp.op : esp.ay) + ')' : ''));
     });
   });
-  return {dobla: dobla, doblaM: doblaM, faltan: faltan, firmas: firmas, entAnt: entAnt, just: justif.length, justif: justif};
+  return {dobla: dobla, doblaM: doblaM, doblaC: doblaC, faltan: faltan, firmas: firmas, entAnt: entAnt, just: justif.length, justif: justif};
 }
 
 function _asNomCualquiera(rpe) {   // v79: fijos o personal de cobertura (hoja Usuarios)
@@ -673,6 +708,8 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
     var folio = folios[fecha + '|' + nf] || '';   // folio del cambio económico (día D o E) de la persona cubierta
     var faltaF = marcasL.filter(function (o) { return o.tipo === 'FALTA' && o.rpe === f[0]; })[0];
     var cobM = false && faltaF ? marcasL.filter(function (o) { return o.tipo === 'COBERTURA' && o.t === faltaF.t && o.pue === faltaF.pue; })[0] : null;
+    var dc = (a.doblaC || []).filter(function (x) { return x.por === nf; })[0];   // v88
+    var conDc = function (t, p) { return (a.doblaC || []).some(function (x) { return x.t === t && x.pue === p; }); };
     if (cub) { txtCob = cub.nom; celdaCob = celda(cub, cub.t); }
     else if (omOtro(f)) {   // v79: omisión de registro de quien lo cubrió (p. ej. personal de cobertura)
       var oo = omOtro(f); txtCob = _asNomCualquiera(oo.rpe); celdaCob = celdaOmision(oo.rpe);
@@ -682,14 +719,19 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
       txtCob = _asNomFijo(cobM.rpe) + ' (COBERTURA)';
       celdaCob = '<td style="text-align:center">' + tc[1] + '</td><td style="text-align:center">' + (fe ? '<img src="' + fe.fir + '">' : '') + '</td><td style="text-align:center">' + tc[2] + '</td><td></td>';
     }
-    else if (a.doblaM) {   // v87: matutino sin registro: la pareja del nocturno se queda (07:00 a 15:00)
+    else if (dc) {   // v88: se quedó del turno anterior por un cambio autorizado
+      var td = AS_TURNOS[dc.t], fd = dc.reg.fir ? '<img src="' + dc.reg.fir + '">' : '';
+      txtCob = dc.reg.nom + (dc.t === 2 ? ' (DOBLE TURNO)' : '');
+      celdaCob = '<td style="text-align:center">' + td[1] + '</td><td style="text-align:center">' + fd + '</td><td style="text-align:center">' + td[2] + '</td><td style="text-align:center">' + fd + '</td>';
+    }
+    else if (a.doblaM && !conDc(2, f[2])) {   // v87: matutino sin registro: la pareja del nocturno se queda (07:00 a 15:00)
       var esp2 = _asEsperados(fecha, 2);
       if (esp2 && (_asNorm(esp2.op) === nf || _asNorm(esp2.ay) === nf)) {
         var vm = ent.filter(function (e) { return e.t === 1 && e.pue === f[2]; })[0];
         if (vm) { txtCob = vm.nom + ' (DOBLE TURNO)'; celdaCob = '<td style="text-align:center">07:00</td><td style="text-align:center">' + (vm.fir ? '<img src="' + vm.fir + '">' : '') + '</td><td style="text-align:center">15:00</td><td style="text-align:center">' + (vm.fir ? '<img src="' + vm.fir + '">' : '') + '</td>'; }
       }
     }
-    else if (a.dobla) {
+    else if (a.dobla && !conDc(1, f[2])) {
       // nocturno sin registro: la pareja de la tarde dobla turno
       var esp1 = _asEsperados(fecha, 1);
       if (esp1 && (_asNorm(esp1.op) === nf || _asNorm(esp1.ay) === nf)) {
@@ -697,7 +739,7 @@ function _asHtmlDia(fecha, ent, a, folios, ext) {
         if (v) { txtCob = v.nom; celdaCob = '<td style="text-align:center">23:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td><td style="text-align:center">07:00</td><td style="text-align:center">' + (v.fir ? '<img src="' + v.fir + '">' : '') + '</td>'; }   // dobla turno: su firma también aquí
       }
     }
-    filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td style="text-align:center">' + (cub ? folio : '') + '</td></tr>';
+    filas += '<tr><td class="cob">' + txtCob + '</td>' + celdaCob + '<td style="text-align:center">' + (cub || (dc && txtCob === dc.reg.nom + (dc.t === 2 ? ' (DOBLE TURNO)' : '')) ? folio : '') + '</td></tr>';
   });
   var extra = ent.filter(function (e, i) { return !usados[i]; }).map(function (e) { return e.nom + ' (' + AS_TURNOS[e.t][0] + ' ' + e.hr + ')'; });
   var obs = [];

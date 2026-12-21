@@ -513,7 +513,7 @@
     </div>
     <div class="header-badges">
       <span class="badge">Captura en sitio · Turno actual</span>
-      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v87</span>
+      <span class="badge" style="border-color:#78BE20;color:#78BE20;">v88</span>
       <span class="badge" id="badgeConfig" title="Sello de configuración — debe coincidir con el valor oficial. Si es distinto, el archivo fue modificado." style="border-color:#78BE20;color:#78BE20;font-family:'Consolas',monospace;">Cfg: ----</span>
       <span class="badge" id="badgeTurnoSemana" style="border-color:#78BE20;color:#78BE20;"></span>
       <span class="badge" id="badgeActividad" style="border-color:#f59e0b;color:#f59e0b;"></span>
@@ -539,7 +539,7 @@
   <div id="avisoLluvia"></div>
   <div id="avisoComplemento">☔ COMPLEMENTO POR LLUVIA — Selecciona el MISMO turno de la lectura que quedó pendiente y llena solo lo que faltó revisar. <u onclick="_activarComplemento(false)">Cancelar</u></div>
   <form id="lecturaForm">
-    <input type="hidden" name="_app_version" value="v87">
+    <input type="hidden" name="_app_version" value="v88">
 
     <!-- ===================== ENCABEZADO ===================== -->
     <div class="section">
@@ -3230,7 +3230,7 @@ function asPintar(){
   sel.innerHTML = dias.map(function(d){ return '<option value="' + d + '">' + d + (d === hoyF ? " (hoy)" : d > hoyF ? " (mañana: nocturno en curso)" : "") + "</option>"; }).join("");
   if(previo && dias.indexOf(previo) >= 0) sel.value = previo;
   var fecha = sel.value, ent = asDiaEntradas(datos, fecha), html = '<table class="as-tabla"><tr><th>Turno</th><th>Operador</th><th>Ayudante</th></tr>';
-  var doblaM = asDoblaMat(fecha, ent);   // v87
+  var dcs, doblaM = asDoblaMat(fecha, ent);   // v87
   var dobla = asDoblaNoche(fecha, ent), entAnt = asDiaEntradas(datos, _sumarDias(fecha, -1));   // v66: el doble turno lo hace la pareja de la tarde del día anterior
   AS_ORDEN.forEach(function(t){
     var e = asEsperados(fecha, t);
@@ -3249,6 +3249,8 @@ function asPintar(){
             (x.cubre ? "<br><span class='as-info'>Cubre a " + x.cubre + "</span>" : "") +
             (x.test ? "<br><span class='as-nota'>Testigo: " + x.test + "</span>" : "") + "<br>";
         });
+      } else if((dcs = asDoblaCambio(fecha, t, p, ent, entAnt))){   // v88: se quedó del turno anterior por un cambio autorizado
+        c += "<span class='as-info'>↻ Doble turno: " + dcs.nom + " (por cambio autorizado; no necesita firmar otra vez)</span>";
       } else if(t === 2 && doblaM){   // v87: la pareja del nocturno se quedó al matutino
         var vm = ent.filter(function(x){ return x.t === 1 && x.pue === p; })[0];
         c += vm ? "<span class='as-info'>↻ Doble turno: " + vm.nom + " (se quedó del nocturno)</span>" : (asYaPaso(fecha, t) ? "<span class='as-falta'>Falta firma</span>" : "<span class='as-nota'>Pendiente</span>");
@@ -3276,6 +3278,17 @@ function asPintar(){
 function _asMomento(fecha, hhmm, masDias){ var p = fecha.split("-"), h = hhmm.split(":"); return new Date(+p[0], +p[1]-1, +p[2] + (masDias||0), +h[0], +h[1]); }
 function asYaPaso(fecha, t){ return new Date() >= _asMomento(fecha, AS_TURNOS[t].ini, t === 1 ? -1 : 0); }   // v66: el nocturno empieza la noche anterior
 function asSalidaTxt(fecha, t){ return new Date() >= _asMomento(fecha, AS_TURNOS[t].fin, 0) ? " · salida " + AS_TURNOS[t].fin : ""; }
+/* v88: doble turno de UNA persona con cambio autorizado, aunque su compañero sí haya firmado. Nocturno: viene de la tarde anterior; matutino: del nocturno */
+function asDoblaCambio(fecha, t, pue, ent, entAnt){
+  if(t !== 1 && t !== 2) return null;
+  if(new Date() < (t === 1 ? _asMomento(fecha, "04:00", 0) : _asMomento(fecha, "11:00", 0))) return null;
+  var cs = asCambiosTurno(fecha, t, pue).filter(function(k){ return k.ok; });
+  for(var i = 0; i < cs.length; i++){
+    var r = (t === 1 ? entAnt : ent).filter(function(x){ return x.t === (t === 1 ? 3 : 1) && x.nom === cs[i].viene; })[0];
+    if(r) return r;
+  }
+  return null;
+}
 /* v87: si a las 11:00 nadie registró el matutino y sí hay nocturno, la pareja del nocturno dobla turno (hasta las 15:00) */
 function asDoblaMat(fecha, ent){
   if(ent.some(function(x){ return x.t === 2; }) || !ent.some(function(x){ return x.t === 1; })) return false;
@@ -3488,7 +3501,7 @@ function asEnviarPendientes(){
   if(!listos.length) return;
   _asEnviando = true;
   var d = listos[0], dia = datos.dias[d];
-  var paquete = {tipo: "ASISTENCIA", version: "v87", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
+  var paquete = {tipo: "ASISTENCIA", version: "v88", equipo: asEquipo() ? asEquipo().id : "", fecha: d, enviado: ahora.toISOString(), ruta: location.href.split("?")[0].split("#")[0], entradas: dia.e};   /* v55: ruta del archivo */
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "ASISTENCIA_HUI - " + d);
@@ -4033,7 +4046,7 @@ function cbEnviarPendientes(){
   if(cbEnviando || modoPrueba) return;
   var a = cbAcc.filter(function(x){ return !x.env; })[0]; if(!a){ cbEstadoEnvio(); return; }
   cbEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v87";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v88";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "CAMBIO_HUI - " + a.accion + " - " + (a.A || a.rpeB || a.nom || a.id));
@@ -4577,7 +4590,7 @@ function lisEnviarPendientes(){
   if(lisEnviando || modoPrueba) return;
   var a = lisAcc.filter(function(x){ return !x.env; })[0]; if(!a){ if(typeof supEstadoEnvio === "function") supEstadoEnvio(); return; }
   lisEnviando = true;
-  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v87";
+  var pq = {}; for(var k in a){ if(k !== "env") pq[k] = a[k]; } pq.version = "v88";
   var fd = new FormData();
   fd.append("access_key", WEB3FORMS_KEY);
   fd.append("subject", "LISTA_HUI - " + a.lunes + " - " + a.nom);
