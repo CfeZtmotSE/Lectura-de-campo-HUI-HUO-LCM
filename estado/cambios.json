@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-22T13:09:13.414Z",
+ "generado": "2026-12-23T13:09:13.649Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -301,10 +301,10 @@
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
-   "pago": "Pendiente",
+   "pago": "Pagado",
    "especial": "",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "No cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
@@ -425,10 +425,10 @@
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
-   "pago": "Pendiente",
+   "pago": "Pagado",
    "especial": "",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "Cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
