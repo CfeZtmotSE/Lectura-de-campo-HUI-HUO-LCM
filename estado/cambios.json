@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-23T13:09:13.649Z",
+ "generado": "2026-12-25T12:59:13.310Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -332,10 +332,10 @@
    "autorizo2": "",
    "fechaAut2": "",
    "motivo": "",
-   "pago": "Pendiente",
+   "pago": "Pagado",
    "especial": "Juan José Colín Ayala ya cubre 2 turnos esa semana",
    "modif": "",
-   "cubierto": "",
+   "cubierto": "Cubierto",
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
