@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-24T13:12:21.036Z",
+ "generado": "2026-12-25T12:59:37.861Z",
  "semanas": [
   {
    "lunes": "2026-12-21",
@@ -151,23 +151,73 @@
     },
     {
      "fecha": "2026-12-24",
-     "firmas": 1,
+     "firmas": 6,
+     "faltan": [],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 1,
+       "pue": "Ayudante",
+       "rpe": "GE8LJ",
+       "nom": "Erick Hernández Zúñiga",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 1,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "Miguel Fraga Soto",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "Juan José Colín Ayala",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-25",
+     "firmas": 2,
      "faltan": [
-      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)",
       "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
       "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan José Colín Ayala)",
-      "Vespertino — Ayudante (le tocaba a Alan Zuñiga Castillo)"
+      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
+      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
      ],
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-25",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-26",
