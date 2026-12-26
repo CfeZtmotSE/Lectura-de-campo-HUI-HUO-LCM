@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-25T12:59:37.861Z",
+ "generado": "2026-12-26T04:59:22.906Z",
  "semanas": [
   {
    "lunes": "2026-12-21",
@@ -318,10 +318,9 @@
     },
     {
      "fecha": "2026-12-16",
-     "firmas": 4,
+     "firmas": 5,
      "faltan": [
-      "Matutino — Operador (le tocaba a Juan José Colín Ayala)",
-      "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)"
+      "Nocturno — Operador (le tocaba a Juan Eduardo Hernández Aguilar)"
      ],
      "just": 0,
      "justif": [],
@@ -341,6 +340,30 @@
        "nom": "Erick Hernández Zúñiga",
        "cubre": "Mario García Salinas",
        "tipo": "Cambio"
+      },
+      {
+       "t": 1,
+       "pue": "Ayudante",
+       "rpe": "9B1WX",
+       "nom": "Héctor Gutiérrez Ovalle",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "",
+       "tipo": "Normal"
       }
      ]
     },
