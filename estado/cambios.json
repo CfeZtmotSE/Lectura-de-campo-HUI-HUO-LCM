@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-25T12:59:13.310Z",
+ "generado": "2026-12-26T05:49:12.413Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -432,6 +432,37 @@
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
+   "pdfNom": "",
+   "pdfCarp": ""
+  },
+  {
+   "id": "Cmy3zt694jw7ne",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-26T05:42:35.751Z",
+   "vence": "2026-12-27T05:00:00.000Z",
+   "D": "2026-12-27",
+   "tA": 3,
+   "nA": 3,
+   "A": "Héctor Gutiérrez Ovalle",
+   "rpeA": "9B1WX",
+   "E": "2026-12-27",
+   "tB": 1,
+   "nB": 1,
+   "B": "Juan José Colín Ayala",
+   "rpeB": "9B1LR",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "se pidió con menos de 24 horas de anticipación; Juan José Colín Ayala ya cubre 2 turnos esa semana",
+   "modif": "",
+   "cubierto": "",
+   "pagoNota": "",
+   "firmoA": true,
+   "firmoB": false,
    "pdfNom": "",
    "pdfCarp": ""
   }
