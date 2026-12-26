@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-26T05:49:12.413Z",
+ "generado": "2026-12-26T22:59:11.930Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -463,6 +463,37 @@
    "pagoNota": "",
    "firmoA": true,
    "firmoB": false,
+   "pdfNom": "",
+   "pdfCarp": ""
+  },
+  {
+   "id": "Cmy50p2poodtb7",
+   "folio": "",
+   "estado": "Pendiente autorización",
+   "creado": "2026-12-26T22:55:10.331Z",
+   "vence": "2026-12-27T22:55:10.331Z",
+   "D": "2026-12-29",
+   "tA": 1,
+   "nA": 3,
+   "A": "Juan José Colín Ayala",
+   "rpeA": "9B1LR",
+   "E": "2026-12-29",
+   "tB": 3,
+   "nB": 5,
+   "B": "Héctor Gutiérrez Ovalle",
+   "rpeB": "9B1WX",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "",
+   "modif": "",
+   "cubierto": "",
+   "pagoNota": "",
+   "firmoA": true,
+   "firmoB": true,
    "pdfNom": "",
    "pdfCarp": ""
   }
