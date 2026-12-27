@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-26T15:39:02.501Z",
+ "generado": "2026-12-27T14:19:37.301Z",
  "semanas": [
   {
    "lunes": "2026-12-21",
@@ -221,10 +221,59 @@
     },
     {
      "fecha": "2026-12-26",
-     "firmas": 0,
+     "firmas": 5,
      "faltan": [
-      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)",
-      "Nocturno — Ayudante (le tocaba a Mario García Salinas)",
+      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 1,
+       "pue": "Ayudante",
+       "rpe": "GE8LJ",
+       "nom": "Erick Hernández Zúñiga",
+       "cubre": "Mario García Salinas",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "Jorge A. Tijerina Llera",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "GE97J",
+       "nom": "Juan Pablo Ayala Almaguer",
+       "cubre": "Héctor Gutiérrez Ovalle",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1WX",
+       "nom": "Héctor Gutiérrez Ovalle",
+       "cubre": "",
+       "tipo": "Normal"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-27",
+     "firmas": 2,
+     "faltan": [
       "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
       "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
       "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
@@ -233,12 +282,6 @@
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-27",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     }
    ],
    "reviso": null,
