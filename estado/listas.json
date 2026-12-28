@@ -1,6 +1,66 @@
 {
- "generado": "2026-12-27T17:49:29.002Z",
+ "generado": "2026-12-28T15:39:02.153Z",
  "semanas": [
+  {
+   "lunes": "2026-12-28",
+   "dias": [
+    {
+     "fecha": "2026-12-28",
+     "firmas": 0,
+     "faltan": [
+      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
+      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
+      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
+      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
+      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
+      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": []
+    },
+    {
+     "fecha": "2026-12-29",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-30",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2026-12-31",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2027-01-01",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2027-01-02",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    },
+    {
+     "fecha": "2027-01-03",
+     "firmas": 0,
+     "faltan": [],
+     "futuro": true
+    }
+   ],
+   "reviso": null,
+   "vobo": null,
+   "coment": {},
+   "enviada": false
+  },
   {
    "lunes": "2026-12-21",
    "dias": [
@@ -1914,120 +1974,6 @@
       "Matutino — Ayudante (le tocaba a Alan Zuñiga Castillo)",
       "Vespertino — Operador (le tocaba a Miguel Fraga Soto)",
       "Vespertino — Ayudante (le tocaba a Mario García Salinas)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    }
-   ],
-   "reviso": null,
-   "vobo": null,
-   "coment": {},
-   "enviada": false
-  },
-  {
-   "lunes": "2026-10-05",
-   "dias": [
-    {
-     "fecha": "2026-10-05",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)",
-      "Nocturno — Ayudante (le tocaba a Mario García Salinas)",
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan José Colín Ayala)",
-      "Vespertino — Ayudante (le tocaba a Alan Zuñiga Castillo)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-06",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)",
-      "Nocturno — Ayudante (le tocaba a Mario García Salinas)",
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-07",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Miguel Fraga Soto)",
-      "Nocturno — Ayudante (le tocaba a Mario García Salinas)",
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-08",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
-      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-09",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
-      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-10",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
-      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
-      "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
-      "Matutino — Ayudante (le tocaba a Mario García Salinas)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
-     ],
-     "just": 0,
-     "justif": [],
-     "reg": []
-    },
-    {
-     "fecha": "2026-10-11",
-     "firmas": 0,
-     "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
-      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
-      "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
-      "Matutino — Ayudante (le tocaba a Mario García Salinas)",
-      "Vespertino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Vespertino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
      ],
      "just": 0,
      "justif": [],
