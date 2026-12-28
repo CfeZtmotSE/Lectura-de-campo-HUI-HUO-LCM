@@ -1,15 +1,13 @@
 {
- "generado": "2026-12-28T15:39:02.153Z",
+ "generado": "2026-12-28T17:59:36.925Z",
  "semanas": [
   {
    "lunes": "2026-12-28",
    "dias": [
     {
      "fecha": "2026-12-28",
-     "firmas": 0,
+     "firmas": 2,
      "faltan": [
-      "Nocturno — Operador (le tocaba a Juan José Colín Ayala)",
-      "Nocturno — Ayudante (le tocaba a Alan Zuñiga Castillo)",
       "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
       "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
       "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
@@ -374,16 +372,38 @@
     },
     {
      "fecha": "2026-12-27",
-     "firmas": 2,
+     "firmas": 5,
      "faltan": [
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
+      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)"
      ],
      "just": 0,
      "justif": [],
-     "reg": []
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "Juan Eduardo Hernández Aguilar",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "GE97J",
+       "nom": "Juan Pablo Ayala Almaguer",
+       "cubre": "Héctor Gutiérrez Ovalle",
+       "tipo": "Cambio"
+      }
+     ]
     }
    ],
    "reviso": null,
