@@ -1,27 +1,56 @@
 {
- "generado": "2026-12-28T17:59:36.925Z",
+ "generado": "2026-12-29T13:10:11.497Z",
  "semanas": [
   {
    "lunes": "2026-12-28",
    "dias": [
     {
      "fecha": "2026-12-28",
+     "firmas": 5,
+     "faltan": [
+      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1MK",
+       "nom": "Jorge A. Tijerina Llera",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1WX",
+       "nom": "Héctor Gutiérrez Ovalle",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "Héctor Gutiérrez Ovalle",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-29",
      "firmas": 2,
      "faltan": [
-      "Matutino — Operador (le tocaba a Jorge A. Tijerina Llera)",
-      "Matutino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)",
+      "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
+      "Matutino — Ayudante (le tocaba a Mario García Salinas)",
       "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
       "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
      ],
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-29",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-30",
