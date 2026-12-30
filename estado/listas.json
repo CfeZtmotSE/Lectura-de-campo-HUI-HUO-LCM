@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-30T01:49:32.168Z",
+ "generado": "2026-12-30T13:12:05.376Z",
  "semanas": [
   {
    "lunes": "2026-12-28",
@@ -41,22 +41,57 @@
     },
     {
      "fecha": "2026-12-29",
+     "firmas": 6,
+     "faltan": [],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCTE",
+       "nom": "Alan Zuñiga Castillo",
+       "cubre": "Héctor Gutiérrez Ovalle",
+       "tipo": "Cambio"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1LR",
+       "nom": "Juan José Colín Ayala",
+       "cubre": "Juan Eduardo Hernández Aguilar",
+       "tipo": "Cambio"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-30",
      "firmas": 2,
      "faltan": [
       "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
       "Matutino — Ayudante (le tocaba a Mario García Salinas)",
-      "Vespertino — Operador (le tocaba a Juan Eduardo Hernández Aguilar)",
-      "Vespertino — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)"
+      "Vespertino — Operador (le tocaba a Jorge A. Tijerina Llera)",
+      "Vespertino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
      ],
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-30",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2026-12-31",
