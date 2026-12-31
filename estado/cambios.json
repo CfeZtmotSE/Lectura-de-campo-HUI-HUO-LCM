@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-27T14:19:13.387Z",
+ "generado": "2026-12-31T22:29:12.620Z",
  "cambios": [
   {
    "id": "Cmxi0m6s6mvc9f",
@@ -494,6 +494,37 @@
    "pagoNota": "",
    "firmoA": true,
    "firmoB": true,
+   "pdfNom": "",
+   "pdfCarp": ""
+  },
+  {
+   "id": "Cmyc4yf6fwejga",
+   "folio": "",
+   "estado": "Pendiente supervisor",
+   "creado": "2026-12-31T22:28:48.085Z",
+   "vence": "2027-01-01T05:00:00.000Z",
+   "D": "2027-01-01",
+   "tA": 3,
+   "nA": 3,
+   "A": "Jorge A. Tijerina Llera",
+   "rpeA": "9B1MK",
+   "E": "2027-01-01",
+   "tB": 1,
+   "nB": 1,
+   "B": "Héctor Gutiérrez Ovalle",
+   "rpeB": "9B1WX",
+   "autorizo": "",
+   "fechaAut": "",
+   "autorizo2": "",
+   "fechaAut2": "",
+   "motivo": "",
+   "pago": "Pendiente",
+   "especial": "se pidió con menos de 24 horas de anticipación",
+   "modif": "",
+   "cubierto": "",
+   "pagoNota": "",
+   "firmoA": true,
+   "firmoB": false,
    "pdfNom": "",
    "pdfCarp": ""
   }
