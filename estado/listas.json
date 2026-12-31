@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-30T13:12:05.376Z",
+ "generado": "2026-12-31T13:09:36.489Z",
  "semanas": [
   {
    "lunes": "2026-12-28",
@@ -82,6 +82,47 @@
     },
     {
      "fecha": "2026-12-30",
+     "firmas": 6,
+     "faltan": [],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Ayudante",
+       "rpe": "9MCML",
+       "nom": "Efraim Gilberto Garza Elguezabal",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1MK",
+       "nom": "Jorge A. Tijerina Llera",
+       "cubre": "",
+       "tipo": "Normal"
+      }
+     ]
+    },
+    {
+     "fecha": "2026-12-31",
      "firmas": 2,
      "faltan": [
       "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
@@ -92,12 +133,6 @@
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2026-12-31",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2027-01-01",
