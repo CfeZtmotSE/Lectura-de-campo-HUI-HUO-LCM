@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-31T13:09:36.489Z",
+ "generado": "2027-01-01T13:09:29.803Z",
  "semanas": [
   {
    "lunes": "2026-12-28",
@@ -123,8 +123,44 @@
     },
     {
      "fecha": "2026-12-31",
-     "firmas": 2,
+     "firmas": 5,
      "faltan": [
+      "Vespertino — Ayudante (le tocaba a Efraim Gilberto Garza Elguezabal)"
+     ],
+     "just": 0,
+     "justif": [],
+     "reg": [
+      {
+       "t": 2,
+       "pue": "Operador",
+       "rpe": "9B1TP",
+       "nom": "Miguel Fraga Soto",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 2,
+       "pue": "Ayudante",
+       "rpe": "9MCUU",
+       "nom": "Mario García Salinas",
+       "cubre": "",
+       "tipo": "Normal"
+      },
+      {
+       "t": 3,
+       "pue": "Operador",
+       "rpe": "9B1MK",
+       "nom": "Jorge A. Tijerina Llera",
+       "cubre": "",
+       "tipo": "Normal"
+      }
+     ]
+    },
+    {
+     "fecha": "2027-01-01",
+     "firmas": 1,
+     "faltan": [
+      "Nocturno — Ayudante (le tocaba a Héctor Gutiérrez Ovalle)",
       "Matutino — Operador (le tocaba a Miguel Fraga Soto)",
       "Matutino — Ayudante (le tocaba a Mario García Salinas)",
       "Vespertino — Operador (le tocaba a Jorge A. Tijerina Llera)",
@@ -133,12 +169,6 @@
      "just": 0,
      "justif": [],
      "reg": []
-    },
-    {
-     "fecha": "2027-01-01",
-     "firmas": 0,
-     "faltan": [],
-     "futuro": true
     },
     {
      "fecha": "2027-01-02",
