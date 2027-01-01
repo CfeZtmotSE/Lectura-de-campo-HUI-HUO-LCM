@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-31T22:29:17.389Z",
+ "generado": "2027-01-01T06:09:09.449Z",
  "usuarios": [
   {
    "rpe": "9B1T6",
@@ -14,7 +14,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 2,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -30,7 +30,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 3,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -46,7 +46,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 2,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -78,7 +78,7 @@
     "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 2,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -94,7 +94,7 @@
     "turno": "Matutino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 2,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -110,7 +110,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 1,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -126,7 +126,7 @@
     "turno": "Vespertino",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 3,
+   "cambiosMes": 0,
    "rechazos": 0
   },
   {
@@ -182,7 +182,7 @@
     "turno": "Nocturno",
     "equipo": "Computadora de operadores (archivo local)"
    },
-   "cambiosMes": 2,
+   "cambiosMes": 0,
    "rechazos": 0
   }
  ],
